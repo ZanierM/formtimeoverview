@@ -933,9 +933,9 @@ header .year-label,header #week-display { color:var(--header-accent); }
       <summary>Daily content</summary>
       <div class="editor-section-body">
     <div class="em-s">
-      <label class="em-lbl" for="ed-pulse-rotation">Monday: rotating questions (theme | question | follow-up)</label>
+      <label class="em-lbl" for="ed-pulse-rotation">Monday classic view: rotating questions (theme | question | follow-up)</label>
       <textarea class="em-ta" id="ed-pulse-rotation" rows="8"></textarea>
-      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">One question per line. The site moves to the next theme each Monday, then starts again.</span>
+      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">The new board uses “Prepare for your week” quiet time. These questions remain available in Classic view.</span>
       <label class="em-lbl" for="ed-weekly-pulses" style="margin-top:12px;display:block">Optional dated questions (YYYY-MM-DD | question | follow-up)</label>
       <textarea class="em-ta" id="ed-weekly-pulses" rows="7"></textarea>
       <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">Use the week-commencing Monday. A dated question takes priority over the rotation for that week.</span>
@@ -2531,5 +2531,6 @@ setInterval(async()=>{ const ok=await pullFromGist(); if(ok) renderAll(); }, SYN
 <script src="display.js"></script>
 <script src="term2-preview.js"></script>
 <script src="seasonal.js"></script>
+<script src="board.js"></script>
 </body>
 </html>
