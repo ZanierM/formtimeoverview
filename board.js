@@ -21,7 +21,7 @@
   const root = host.attachShadow({ mode: 'open' });
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = 'board.css';
+  stylesheet.href = 'board.css?v=2026-11-29-3';
   stylesheet.addEventListener('load', () => { host.style.visibility = 'visible'; document.body.classList.add('board-active'); });
   stylesheet.addEventListener('error', () => { host.remove(); document.body.classList.remove('board-active'); });
   root.appendChild(stylesheet);
@@ -33,11 +33,12 @@
         <div class="brand-row"><div><div class="brand">Form Time</div><div class="brand-sub">YEAR 12 · SIXTH FORM</div></div><img class="aster" src="mayfield-aster.png" alt="Mayfield aster"></div>
         <div class="dateblock"><div class="weekday" id="weekday"></div><div class="date-numeral" id="date-numeral"></div><div class="month" id="month"></div><div class="year" id="year"></div></div>
         <div class="spine-rule"></div><div class="session-type" id="session-type"></div>
-        <div class="board-tools"><label for="board-day">VIEW DAY<select id="board-day"><option value="monday">Monday</option><option value="tuesday">Tuesday</option><option value="wednesday">Wednesday</option><option value="thursday">Thursday</option><option value="friday">Friday</option></select></label><button type="button" id="board-edit">Edit</button><button type="button" id="board-classic">Classic</button></div>
+        <div class="board-tools"><label for="board-day">VIEW DAY<select id="board-day"><option value="monday">Monday</option><option value="tuesday">Tuesday</option><option value="wednesday">Wednesday</option><option value="thursday">Thursday</option><option value="friday">Friday</option></select></label></div>
         <div class="pace" id="pace"><div class="pace-title" id="pace-title">TODAY’S STAGES</div><div class="pace-steps" id="pace-steps" role="group" aria-label="Activity stage"></div><div class="timer-zone"><span class="timer-display" id="timer-display">00:00</span><button class="timer-control" id="timer-control" type="button">Start</button></div></div>
       </section>
       <div class="canvas"><div class="canvas-top"><div class="canvas-type" id="canvas-type"></div><div class="canvas-step" id="stage-caption"></div></div><div class="board-notice" id="board-notice" hidden></div><div class="canvas-main" id="canvas-main" aria-live="polite"></div><div class="outcome"><strong id="outcome-label"></strong><span id="outcome-text"></span></div><div class="stage-controls"><button type="button" id="previous-stage">Previous stage</button><button type="button" class="primary" id="next-stage">Next stage</button><button type="button" class="question-swap" id="question-swap" hidden>Another question</button></div><div class="horizon" aria-label="Upcoming information"><div class="horizon-item"><span>NEXT WEEK’S ASSEMBLY</span><strong id="next-assembly"></strong><em id="assembly-week"></em></div><div class="horizon-item"><span>KEY DATE</span><strong id="key-date"></strong></div></div></div>
       <div class="assembly-canvas"><h2 id="closed-heading"></h2><p id="closed-message"></p><small id="closed-note"></small></div>
+      <div class="board-options"><div class="board-options-menu" id="board-options-menu" hidden><button type="button" id="board-edit">Edit</button><button type="button" id="board-classic">Classic</button></div><button type="button" class="board-options-toggle" id="board-options-toggle" aria-label="Board options" aria-controls="board-options-menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
     </main>`;
   root.appendChild(template.content.cloneNode(true));
   const $ = id => root.getElementById(id);
@@ -291,7 +292,26 @@
     renderAll();
     if (event.target.value === 'tuesday') fetchNews();
   });
-  $('board-edit').addEventListener('click', openEdit);
+  const optionsToggle = $('board-options-toggle');
+  const optionsMenu = $('board-options-menu');
+  function closeOptions(restoreFocus = false) {
+    optionsMenu.hidden = true;
+    optionsToggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) optionsToggle.focus();
+  }
+  optionsToggle.addEventListener('click', () => {
+    const opening = optionsMenu.hidden;
+    optionsMenu.hidden = !opening;
+    optionsToggle.setAttribute('aria-expanded', String(opening));
+    if (opening) $('board-edit').focus();
+  });
+  root.addEventListener('click', event => {
+    if (!event.target.closest('.board-options')) closeOptions();
+  });
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !optionsMenu.hidden) closeOptions(true);
+  });
+  $('board-edit').addEventListener('click', () => { closeOptions(); openEdit(); });
   $('board-classic').addEventListener('click', () => {
     const params = new URLSearchParams(location.search);
     params.set('classic', '1');
