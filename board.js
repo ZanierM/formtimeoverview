@@ -15,12 +15,15 @@
   host.id = 'new-board-host';
   host.style.visibility = 'hidden';
   document.body.appendChild(host);
+  const legacyStyle = document.createElement('style');
+  legacyStyle.textContent = 'body.board-active > header, body.board-active > #ticker-wrap, body.board-active > #main, body.board-active > #otd-bar { display:none!important; }';
+  document.head.appendChild(legacyStyle);
   const root = host.attachShadow({ mode: 'open' });
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
   stylesheet.href = 'board.css';
-  stylesheet.addEventListener('load', () => { host.style.visibility = 'visible'; });
-  stylesheet.addEventListener('error', () => { host.remove(); });
+  stylesheet.addEventListener('load', () => { host.style.visibility = 'visible'; document.body.classList.add('board-active'); });
+  stylesheet.addEventListener('error', () => { host.remove(); document.body.classList.remove('board-active'); });
   root.appendChild(stylesheet);
   const template = document.createElement('template');
   template.innerHTML = `
