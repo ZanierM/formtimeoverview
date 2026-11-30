@@ -21,9 +21,17 @@
   const root = host.attachShadow({ mode: 'open' });
   const stylesheet = document.createElement('link');
   stylesheet.rel = 'stylesheet';
-  stylesheet.href = 'board.css?v=2026-11-29-4';
-  stylesheet.addEventListener('load', () => { host.style.visibility = 'visible'; document.body.classList.add('board-active'); });
-  stylesheet.addEventListener('error', () => { host.remove(); document.body.classList.remove('board-active'); });
+  stylesheet.href = 'board.css?v=2026-11-30-1';
+  stylesheet.addEventListener('load', () => {
+    host.style.visibility = 'visible';
+    document.body.classList.add('board-active');
+    document.documentElement.classList.remove('board-loading');
+  });
+  stylesheet.addEventListener('error', () => {
+    host.remove();
+    document.body.classList.remove('board-active');
+    document.documentElement.classList.remove('board-loading');
+  });
   root.appendChild(stylesheet);
   const template = document.createElement('template');
   template.innerHTML = `
