@@ -1,51 +1,2557 @@
-diff --git a/board.js b/board.js
-index be31967..7f2abff 100644
---- a/board.js
-+++ b/board.js
-@@ -134,6 +134,15 @@
-     const assembly = assemblyForDay(day, date);
-     if (assembly && !assembly.houseSpecific) return { closed: true, heading: 'Assembly today.', message: 'Go directly to ' + assembly.location + '.', note: 'No form-time activity today' };
-     const notice = assembly?.houseSpecific ? `House assembly: ${assembly.location}. Other forms continue with today’s activity.` : '';
-+    if (day === 'wednesday' && isoDate(date) === '2026-12-02' && londonDate() === '2026-12-02') {
-+      return { type: 'Revision practice', label: 'Self quiz', quiet: true, notice,
-+        output: 'Check the accuracy of your self marking',
-+        stages: [{ name: 'Self quiz', seconds: 600, question: 'Look, cover, write, check', plan: [
-+          'Complete the look, cover, write, check activity as a means to practice your revision.',
-+          'Date your self quiz, label attempts (attempt 1, attempt 2) and check the accuracy of your self marking'
-+        ] }]
-+      };
-+    }
-     if (day === 'monday') return { type: 'Prepare for your week', label: 'Quiet planning time', quiet: true, notice, output: 'Know your first step before you leave.', stages: [
-       { name: 'Quiet time', seconds: 600, question: 'Prepare for your week.', plan: [
-         'Check your timetable, deadlines and commitments.',
-@@ -229,7 +238,8 @@
-         line.append(make('span', 'plan-number', index + 1), make('span', '', item));
-         list.appendChild(line);
-       });
--      main.append(list, make('p', 'quiet-note', stage.note));
-+      main.appendChild(list);
-+      if (stage.note) main.appendChild(make('p', 'quiet-note', stage.note));
-     }
-     if (model.type === 'One Story' && state.stage === 0) renderStoryPicker(main, date);
-     $('pace-steps').replaceChildren();
-diff --git a/index.html b/index.html
-index ec8551f..f85b63c 100644
---- a/index.html
-+++ b/index.html
-@@ -21,7 +21,7 @@ if(boardParams.get('classic')!=='1'){
- }
- </script>
- <link rel="preload" href="board.css?v=2026-11-30-1" as="style">
--<link rel="preload" href="board.js?v=2026-11-30-1" as="script">
-+<link rel="preload" href="board.js?v=2026-12-01-1" as="script">
- <style>
- html.board-loading body{background:linear-gradient(90deg,#5b3a66 27%,#f6f3f7 27%)}
- html.board-loading.board-seasonal-loading body{background:linear-gradient(90deg,#285745 27%,#f5f8f1 27%)}
-@@ -2552,6 +2552,6 @@ setInterval(async()=>{ const ok=await pullFromGist(); if(ok) renderAll(); }, SYN
- <script src="display.js"></script>
- <script src="term2-preview.js"></script>
- <script src="seasonal.js"></script>
--<script src="board.js?v=2026-11-30-1"></script>
-+<script src="board.js?v=2026-12-01-1"></script>
- </body>
- </html>
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>Form Time — Year 12</title>
+<script>
+const boardParams=new URLSearchParams(location.search);
+if(boardParams.get('classic')!=='1'){
+  document.documentElement.classList.add('board-loading');
+  const dateParts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{
+    timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(new Date()).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
+  const londonDate=`${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+  if(boardParams.get('boardTheme')==='december'||(boardParams.get('boardTheme')!=='standard'&&londonDate>='2026-12-01'&&londonDate<='2026-12-18')){
+    document.documentElement.classList.add('board-seasonal-loading');
+  }
+  window.addEventListener('load',()=>setTimeout(()=>{
+    if(!document.body.classList.contains('board-active')) document.documentElement.classList.remove('board-loading');
+  },12000),{once:true});
+}
+</script>
+<link rel="preload" href="board.css?v=2026-11-30-1" as="style">
+<link rel="preload" href="board.js?v=2026-12-01-1" as="script">
+<style>
+html.board-loading body{background:linear-gradient(90deg,#5b3a66 27%,#f6f3f7 27%)}
+html.board-loading.board-seasonal-loading body{background:linear-gradient(90deg,#285745 27%,#f5f8f1 27%)}
+html.board-loading body>header,html.board-loading body>#ticker-wrap,html.board-loading body>#main,html.board-loading body>#otd-bar{display:none!important}
+/* ══════════════════════════════════════════
+   CSS VARIABLES — DARK / LIGHT THEMES
+══════════════════════════════════════════ */
+:root {
+  --bg:        #211522;
+  --bg2:       #321f31;
+  --surface:   #4a3047;
+  --surface2:  #2a1b29;
+  --text:      #f8f3f7;
+  --text2:     #d9c7d5;
+  --accent:    #d5a0ce;
+  --accent2:   #a06098;
+  --border:    #65445f;
+  --sidebar:   #291a28;
+  --tag-bg:    #4a3047;
+  --otd-bg:    #321f31;
+  --ticker-bg: #50304c;
+  --ticker-fg: #ffffff;
+  --on-accent: #2d202c;
+  --input-bg:  #4a3047;
+  --input-bd:  #76556f;
+  --modal-bg:  #321f31;
+  --task-bd:   #d5a0ce;
+  --note-bg:   rgba(213,160,206,.10);
+  --note-bd:   rgba(213,160,206,.28);
+  --shadow:    rgba(0,0,0,.4);
+  --focus:     #7cc4ff;
+  --header-start:#241524;
+  --header-mid:#4b2947;
+  --header-end:#2a1928;
+  --header-text:#ffffff;
+  --header-muted:#e7d9e4;
+  --header-accent:#d5a0ce;
+  --ticker-label-bg:#140d14;
+  --studio-light:rgba(213,160,206,.09);
+  --studio-light-soft:rgba(160,96,152,.06);
+  --card-start:rgba(74,48,71,.9);
+  --card-end:rgba(50,31,49,.86);
+  --card-border:rgba(213,160,206,.18);
+  --card-shadow:rgba(0,0,0,.15);
+  --control-h: 44px;
+  --type-meta: clamp(.78rem,.25vw + .72rem,.88rem);
+  --type-body: clamp(1rem,.3vw + .94rem,1.16rem);
+  --type-display: clamp(2.7rem,4vw,4.4rem);
+}
+[data-theme="light"] {
+  --bg:        #fbf8fa;
+  --bg2:       #ffffff;
+  --surface:   #ffffff;
+  --surface2:  #f5edf4;
+  --text:      #2d202c;
+  --text2:     #664f63;
+  --accent:    #875080;
+  --accent2:   #50304c;
+  --border:    #decfdb;
+  --sidebar:   #f3ebf1;
+  --tag-bg:    #eee2eb;
+  --otd-bg:    #f3ebf1;
+  --ticker-bg: #50304c;
+  --ticker-fg: #ffffff;
+  --on-accent: #ffffff;
+  --input-bg:  #fbf8fa;
+  --input-bd:  #cdb9c9;
+  --modal-bg:  #fbf8fa;
+  --task-bd:   #875080;
+  --note-bg:   rgba(160,96,152,.08);
+  --note-bd:   rgba(135,80,128,.25);
+  --shadow:    rgba(80,48,76,.15);
+  --focus:     #693e64;
+  --header-start:#442740;
+  --header-mid:#68415f;
+  --header-end:#3a2337;
+  --header-text:#ffffff;
+  --header-muted:#f0e5ee;
+  --header-accent:#f2c8ec;
+  --ticker-label-bg:#2d202c;
+  --studio-light:rgba(135,80,128,.06);
+  --studio-light-soft:rgba(160,96,152,.04);
+  --card-start:rgba(255,255,255,.97);
+  --card-end:rgba(245,237,244,.94);
+  --card-border:rgba(135,80,128,.22);
+  --card-shadow:rgba(80,48,76,.12);
+}
+
+/* ══════════════════════════════════════════
+   RESET & BASE
+══════════════════════════════════════════ */
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+[hidden] { display:none!important; }
+html,body { height:100%; overflow:hidden; }
+body {
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;
+  font-size:17px;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  transition:background .3s,color .3s;
+}
+::selection { background:var(--accent); color:var(--on-accent); }
+button,select,input,textarea { accent-color:var(--accent); }
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible {
+  outline:3px solid var(--focus); outline-offset:3px;
+}
+
+/* ══════════════════════════════════════════
+   HEADER
+══════════════════════════════════════════ */
+header {
+  background:var(--bg2);
+  border-bottom:2.5px solid var(--accent);
+  padding:10px 20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-shrink:0;
+  gap:14px;
+  box-shadow:0 2px 12px var(--shadow);
+}
+.hdr-left { display:flex; align-items:center; gap:14px; min-width:0; }
+.school-badge {
+  background:var(--accent);
+  color:var(--on-accent);
+  font-weight:900;
+  font-size:.75rem;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  padding:4px 10px;
+  border-radius:6px;
+  white-space:nowrap;
+}
+.form-title  { font-size:2.2rem; font-weight:900; color:var(--text); letter-spacing:-0.035em; line-height:1; }
+.year-label  { font-size:var(--type-meta); color:var(--accent); font-weight:800; letter-spacing:0.08em; }
+.hdr-right   { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.date-block  { text-align:right; }
+#date-display { font-size:var(--type-meta); color:var(--text2); line-height:1.35; }
+#week-display { font-size:var(--type-meta); color:var(--accent); font-weight:800; font-variant-numeric:tabular-nums; }
+#day-select {
+  background:var(--surface);
+  color:var(--text);
+  border:1.5px solid var(--accent);
+  border-radius:8px;
+  min-height:var(--control-h); padding:9px 14px;
+  font-size:1rem;
+  font-weight:800;
+  cursor:pointer;
+  font-family:inherit;
+}
+.hdr-btn {
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--text2);
+  border-radius:7px;
+  min-height:var(--control-h); padding:8px 12px;
+  cursor:pointer;
+  font-size:0.82rem;
+  font-family:inherit;
+  transition:all .2s;
+  white-space:nowrap;
+}
+.hdr-btn:hover { border-color:var(--accent); color:var(--accent); }
+#theme-btn { width:44px; min-width:44px; min-height:44px; padding:0; display:grid; place-items:center; font-size:1.1rem; }
+.day-select-status { min-height:var(--control-h); padding:9px 14px; border:1px solid var(--border); border-radius:8px; color:var(--text2); font-weight:800; display:inline-flex; align-items:center; }
+
+/* ══════════════════════════════════════════
+   NEWS TICKER
+══════════════════════════════════════════ */
+#ticker-wrap {
+  background:var(--ticker-bg);
+  height:44px;
+  display:flex;
+  align-items:center;
+  overflow:hidden;
+  flex-shrink:0;
+  transition:background .3s;
+}
+.ticker-label {
+  background:var(--bg);
+  color:var(--accent);
+  font-weight:900;
+  font-size:.78rem;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  padding:0 14px;
+  height:100%;
+  display:flex;
+  align-items:center;
+  flex-shrink:0;
+  border-right:2px solid var(--accent);
+}
+.ticker-updated { margin-left:6px; font-size:.64rem; letter-spacing:.03em; font-weight:700; opacity:.8; white-space:nowrap; }
+.ticker-track  { overflow:hidden; flex:1; min-width:0; }
+.ticker-scroll {
+  display:flex;
+  align-items:center;
+  width:100%;
+  white-space:nowrap;
+  overflow:hidden;
+}
+.ticker-scroll.changing { animation:ticker-swap .28s cubic-bezier(.16,1,.3,1); }
+@keyframes ticker-swap { from { opacity:.25; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+.ticker-toggle {
+  min-width:44px; min-height:44px; align-self:stretch; border:0; border-inline-start:1px solid rgba(255,255,255,.24);
+  background:var(--ticker-bg); color:var(--ticker-fg); cursor:pointer; font:inherit; font-weight:900;
+}
+.ticker-item {
+  padding:0 32px;
+  font-size:1.05rem;
+  font-weight:600;
+  color:var(--ticker-fg);
+  display:block;
+  width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-decoration-color:rgba(255,255,255,.42);
+  text-decoration-thickness:1px;
+  text-underline-offset:4px;
+}
+.ticker-item[href]:hover,.ticker-item[href]:focus-visible { text-decoration-thickness:2px; text-decoration-color:currentColor; }
+
+/* ══════════════════════════════════════════
+   MAIN LAYOUT
+══════════════════════════════════════════ */
+#main { flex:1; display:flex; overflow:hidden; min-height:0; }
+
+/* ══════════════════════════════════════════
+   DAY PANEL
+══════════════════════════════════════════ */
+#day-panel {
+  position:relative;
+  flex:1;
+  padding:22px 28px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  min-width:0;
+}
+.day-header { border-bottom:2.5px solid var(--accent); padding-bottom:12px; }
+.day-name   { font-size:var(--type-display); font-weight:900; color:var(--text); line-height:.96; letter-spacing:-.035em; text-wrap:balance; }
+.day-sub    { font-size:clamp(1.2rem,.7vw + 1rem,1.55rem); color:var(--accent); font-weight:800; margin-top:6px; }
+.task-head  { font-size:clamp(1rem,.35vw + .95rem,1.2rem); font-weight:900; color:var(--accent); margin-bottom:12px; letter-spacing:0.045em; text-transform:uppercase; }
+.task-list  { list-style:none; display:flex; flex-direction:column; gap:10px; }
+.task-item  {
+  background:var(--surface);
+  border-inline-start:1px solid var(--task-bd);
+  padding:14px 20px;
+  border-radius:0 10px 10px 0;
+  font-size:var(--type-body);
+  display:flex;
+  align-items:center;
+  gap:14px;
+  box-shadow:0 2px 8px var(--shadow);
+}
+.task-item > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.note-box {
+  background:var(--note-bg);
+  border:1px solid var(--note-bd);
+  border-radius:10px;
+  padding:13px 18px;
+  font-size:0.95rem;
+  color:var(--text2);
+  font-style:italic;
+  line-height:1.6;
+}
+
+/* Tuesday — News */
+.live-news-card {
+  min-height:clamp(260px,30vw,430px);
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  padding:clamp(26px,4vw,52px);
+  border-radius:14px;
+  background:var(--header-start);
+  color:var(--header-text);
+  box-shadow:0 10px 30px var(--shadow);
+}
+.live-news-card h2 { max-width:15ch; margin:0; color:inherit; font-size:clamp(2rem,3.7vw,3.8rem); line-height:1; letter-spacing:-.035em; text-wrap:balance; }
+.live-news-card p { max-width:52ch; margin:18px 0 24px; color:var(--header-muted); font-size:1.08rem; line-height:1.5; }
+.live-news-link { min-height:44px; display:inline-flex; align-items:center; padding:10px 17px; border-radius:10px; background:var(--accent); color:var(--on-accent); font-weight:850; text-decoration:none; }
+.live-news-link:hover,.live-news-link:focus-visible { filter:brightness(1.1); text-decoration:underline; text-underline-offset:3px; }
+/* Friday */
+.no-form-time {
+  flex:1; min-height:280px; display:grid; place-content:center; text-align:center;
+  padding:clamp(24px,6vw,72px); border:2px solid var(--border); border-radius:18px;
+  background:linear-gradient(145deg,var(--surface),var(--surface2));
+}
+.no-form-time strong { display:block; margin-top:12px; color:var(--accent); font-size:clamp(1.8rem,4vw,3.4rem); line-height:1.05; }
+
+.assembly-today {
+  flex:1; min-height:300px; display:grid; place-content:center; text-align:center;
+  padding:clamp(28px,6vw,76px); border:1px solid var(--border); border-radius:16px;
+  background:var(--surface); box-shadow:0 8px 28px var(--shadow);
+}
+.assembly-day { color:var(--accent); font-size:1rem; font-weight:900; letter-spacing:.1em; text-transform:uppercase; margin-bottom:10px; }
+.assembly-today h1 { color:var(--text); font-size:clamp(3rem,6vw,5.5rem); line-height:.98; letter-spacing:-.035em; text-wrap:balance; }
+.assembly-today p { color:var(--text); font-size:clamp(1.45rem,2.4vw,2.2rem); line-height:1.25; margin-top:22px; }
+.assembly-today p strong { color:var(--accent); }
+.assembly-today span { color:var(--text2); font-size:1.05rem; font-weight:700; margin-top:18px; }
+.house-assembly-notice {
+  background:var(--accent); color:var(--on-accent); border-radius:10px;
+  padding:12px 16px; font-size:1.05rem; line-height:1.4; font-weight:650;
+}
+.house-assembly-notice strong { font-weight:900; }
+
+/* ══════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════ */
+#sidebar {
+  width:340px;
+  min-width:300px;
+  background:var(--sidebar);
+  border-left:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  flex-shrink:0;
+  transition:background .3s;
+}
+.s-panel { border-bottom:1px solid var(--border); padding:15px 17px; }
+.s-panel.hidden { display:none; }
+.s-panel-hdr {
+  font-size:.92rem;
+  font-weight:900;
+  text-transform:uppercase;
+  letter-spacing:0.14em;
+  color:var(--accent);
+  margin-bottom:12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.refresh-btn {
+  background:none; border:none; color:var(--text2); cursor:pointer;
+  font-size:1rem; min-width:44px; min-height:44px; padding:0; transition:color .2s; line-height:1;
+}
+.refresh-btn:hover { color:var(--accent); }
+
+/* Key Dates */
+.date-list { list-style:none; display:flex; flex-direction:column; gap:8px; }
+.date-item { font-size:1.08rem; line-height:1.5; color:var(--text2); font-weight:600; display:flex; gap:8px; align-items:flex-start; }
+.date-bull { color:var(--accent); flex-shrink:0; margin-top:1px; font-weight:700; }
+
+.loading-txt { color:var(--text2); font-style:italic; font-size:.92rem; line-height:1.5; }
+.inline-retry { margin-inline-start:6px; min-height:40px; padding:7px 12px; border:1px solid var(--accent); border-radius:7px; background:transparent; color:var(--accent); font:inherit; font-style:normal; font-weight:800; cursor:pointer; }
+
+/* ── ON THIS DAY BOTTOM BAR ── */
+#otd-bar {
+  background:var(--bg2);
+  border-top:2.5px solid var(--accent);
+  display:flex;
+  align-items:stretch;
+  flex-shrink:0;
+  min-height:82px;
+  overflow:hidden;
+}
+.otd-bar-hdr {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-start;
+  gap:3px;
+  padding:10px 18px;
+  border-right:1px solid var(--border);
+  flex-shrink:0;
+  min-width:120px;
+}
+.otd-bar-label {
+  font-size:.86rem;
+  font-weight:900;
+  text-transform:uppercase;
+  letter-spacing:0.14em;
+  color:var(--accent);
+}
+.otd-bar-date {
+  font-size:.8rem;
+  color:var(--text2);
+  font-weight:600;
+}
+.otd-bar-refresh {
+  background:none;border:none;color:var(--text2);
+  cursor:pointer;font-size:1rem;min-width:44px;min-height:44px;padding:0;
+  transition:color .2s;line-height:1;margin-top:2px;
+}
+.otd-bar-refresh:hover { color:var(--accent); }
+#otd-content {
+  display:flex;
+  flex:1;
+  gap:0;
+}
+.otd-card {
+  flex:1;
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:10px 18px;
+  border-right:1px solid var(--border);
+}
+.otd-card:last-child { border-right:none; }
+.otd-meta {
+  flex-shrink:0;
+  text-align:center;
+  min-width:56px;
+}
+.otd-type {
+  font-size:.75rem;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:0.09em;
+  color:var(--text2);
+  display:block;
+  margin-bottom:3px;
+}
+.otd-year {
+  font-size:1.5rem;
+  font-weight:900;
+  color:var(--accent);
+  display:block;
+  line-height:1;
+}
+.otd-text {
+  font-size:1.05rem;
+  line-height:1.5;
+  color:var(--text2);
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+}
+
+/* ══════════════════════════════════════════
+   EDIT MODAL
+══════════════════════════════════════════ */
+#edit-overlay {
+  display:none; position:fixed; inset:0;
+  background:rgba(0,0,0,.78); z-index:200;
+  align-items:center; justify-content:center;
+}
+#edit-overlay.open { display:flex; }
+#edit-modal {
+  background:var(--modal-bg);
+  border:1.5px solid var(--accent);
+  border-radius:14px;
+  padding:0;
+  width:92%;
+  max-width:700px;
+  max-height:88vh;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+}
+.em-head { position:sticky; top:0; z-index:3; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 24px 14px; background:var(--modal-bg); border-bottom:1px solid var(--border); }
+.em-title { font-size:1.25rem; font-weight:900; color:var(--accent); margin:0; }
+.em-close { min-width:44px; min-height:44px; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--text); cursor:pointer; font-size:1.2rem; }
+.em-content { padding:18px 24px 6px; }
+.editor-section { border:1px solid var(--border); border-radius:10px; margin-bottom:12px; background:var(--surface2); overflow:hidden; }
+.editor-section>summary { cursor:pointer; list-style:none; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:900; display:flex; align-items:center; justify-content:space-between; }
+.editor-section>summary::-webkit-details-marker { display:none; }
+.editor-section>summary::after { content:'＋'; color:var(--accent); font-size:1.1rem; }
+.editor-section[open]>summary::after { content:'−'; }
+.editor-section-body { padding:4px 16px 2px; border-top:1px solid var(--border); }
+.em-s     { margin-bottom:16px; }
+.em-lbl   { font-size:.76rem; font-weight:900; text-transform:uppercase; letter-spacing:.09em; color:var(--accent); margin-bottom:7px; display:block; }
+.em-in,.em-ta {
+  width:100%; background:var(--input-bg); border:1px solid var(--input-bd);
+  color:var(--text); border-radius:7px; padding:9px 12px;
+  font-size:1rem; font-family:inherit;
+}
+.em-ta   { resize:vertical; min-height:65px; line-height:1.5; }
+.em-row  { display:flex; gap:8px; margin-top:8px; }
+.em-row .em-in { margin-top:0; }
+hr.em-div { border:none; border-top:1px solid var(--border); margin:14px 0; }
+.tog-row { display:flex; align-items:center; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); }
+.tog-lbl { font-size:0.92rem; color:var(--text); }
+.tog     { position:relative; width:48px; height:28px; flex-shrink:0; }
+.tog input { position:absolute; inset:0; opacity:0; width:100%; height:100%; }
+.tog-sl  { position:absolute; inset:0; background:var(--border); border-radius:22px; cursor:pointer; transition:background .2s; }
+.tog-sl::before { content:""; position:absolute; width:20px; height:20px; left:4px; top:4px; background:#fff; border-radius:50%; transition:transform .2s; }
+.tog input:checked+.tog-sl { background:var(--accent); }
+.tog input:checked+.tog-sl::before { transform:translateX(20px); }
+.ord-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--border); }
+.ord-lbl { font-size:0.92rem; color:var(--text); }
+.ord-btns { display:flex; gap:4px; }
+.ord-btns .ord-btn { min-width:44px; }
+.ord-btn { background:var(--surface); border:1px solid var(--border); color:var(--text2); border-radius:7px; min-height:44px; padding:8px 12px; cursor:pointer; font-size:0.88rem; transition:border-color .15s,color .15s,background .15s; }
+.ord-btn:hover { border-color:var(--accent); color:var(--accent); }
+.ord-btn:disabled { opacity:.3; cursor:default; }
+.em-actions { position:sticky; bottom:0; z-index:3; display:flex; gap:10px; padding:14px 24px max(14px,env(safe-area-inset-bottom)); background:var(--modal-bg); border-top:1px solid var(--border); }
+.em-save   { background:var(--accent); color:var(--on-accent); border:none; border-radius:8px; min-height:46px; padding:12px; font-size:0.95rem; font-weight:900; cursor:pointer; flex:1; font-family:inherit; }
+.em-cancel { background:transparent; color:var(--text2); border:1px solid var(--border); border-radius:8px; min-height:46px; padding:10px 18px; font-size:0.9rem; cursor:pointer; font-family:inherit; }
+
+/* ══════════════════════════════════════════
+   UTILITY
+══════════════════════════════════════════ */
+.hidden { display:none !important; }
+.modal-open { overflow:hidden!important; }
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:4px; }
+
+/* FIVE LETTERS — optional whole-class word challenge */
+.word-launch-wrap {
+  position:absolute; inset-block-start:22px; inset-inline-end:28px; z-index:2;
+  display:flex; align-items:center; justify-content:flex-end; gap:12px;
+}
+.word-launch-note {
+  max-width:220px; color:var(--text2); font-size:.88rem; line-height:1.35; font-weight:650; text-align:right;
+}
+.word-launch {
+  min-height:44px; padding:9px 16px; border:1px solid var(--accent); border-radius:9px;
+  background:var(--surface); color:var(--text); font:inherit; font-size:.92rem; font-weight:850;
+  cursor:pointer; box-shadow:0 5px 16px var(--shadow);
+}
+.word-launch:hover { color:var(--accent); }
+#word-overlay {
+  display:none; position:fixed; inset:0; z-index:300; padding:20px;
+  background:rgba(17,9,17,.92); align-items:center; justify-content:center;
+}
+#word-overlay.open { display:flex; }
+.word-game {
+  width:min(100%,620px); max-height:calc(100dvh - 40px); overflow:auto;
+  padding:clamp(22px,4vw,38px); border:1px solid var(--accent); border-radius:16px;
+  background:var(--modal-bg); color:var(--text); box-shadow:0 20px 70px rgba(0,0,0,.5);
+}
+.word-game-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:18px; }
+.word-game h2 { font-size:clamp(2rem,5vw,3.25rem); line-height:1; letter-spacing:-.035em; }
+.word-close { flex:0 0 44px; width:44px; height:44px; border:1px solid var(--border); border-radius:9px; background:transparent; color:var(--text); font:inherit; font-size:1.4rem; cursor:pointer; }
+.word-clue { color:var(--text2); font-size:clamp(1.05rem,2vw,1.3rem); line-height:1.45; font-weight:650; margin-bottom:20px; }
+.word-board { display:grid; gap:6px; width:min(100%,315px); margin:0 auto 18px; }
+.word-row { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+.word-tile {
+  aspect-ratio:1; display:grid; place-items:center; border:2px solid var(--border); border-radius:8px;
+  background:var(--surface2); color:var(--text); font-size:clamp(1.45rem,5vw,2.2rem); font-weight:900;
+  text-transform:uppercase;
+}
+.word-tile.correct { background:#2f7657; border-color:#2f7657; color:#fff; }
+.word-tile.present { background:#9a6d16; border-color:#9a6d16; color:#fff; }
+.word-tile.absent { background:#4b414a; border-color:#4b414a; color:#fff; }
+.word-entry { display:flex; gap:9px; width:min(100%,470px); margin:0 auto; }
+.word-input { flex:1; min-width:0; min-height:48px; padding:10px 14px; border:1px solid var(--input-bd); border-radius:9px; background:var(--input-bg); color:var(--text); font:inherit; font-size:1.15rem; font-weight:850; letter-spacing:.12em; text-transform:uppercase; }
+.word-submit,.word-reset { min-height:48px; padding:10px 16px; border:0; border-radius:9px; background:var(--accent); color:var(--on-accent); font:inherit; font-weight:900; cursor:pointer; }
+.word-reset { display:none; margin:14px auto 0; background:transparent; color:var(--accent); border:1px solid var(--accent); }
+.word-message { min-height:29px; margin-top:14px; color:var(--text2); text-align:center; font-size:1rem; line-height:1.45; font-weight:700; }
+@media(max-width:640px){
+  .word-launch-wrap { position:static; align-self:stretch; order:1; justify-content:space-between; }
+  .word-launch-note { max-width:190px; text-align:left; }
+  #word-overlay { padding:0; }
+  .word-game { min-height:100dvh; max-height:100dvh; border:0; border-radius:0; }
+  .word-entry { flex-direction:column; }
+}
+
+/* ══════════════════════════════════════════
+   FORM TIME STANDARDS — purpose, action bar,
+   expectations panel, rota, start timer
+══════════════════════════════════════════ */
+.purpose-line {
+  font-size:1rem; color:var(--text2); font-weight:650;
+  margin-top:5px; max-width:none; line-height:1.4; white-space:nowrap;
+}
+.timer-group { display:flex; align-items:center; gap:2px; }
+#timer-pill {
+  display:flex; align-items:center; gap:6px;
+  background:var(--tag-bg); border:1.5px solid var(--border);
+  border-radius:20px; min-height:44px; padding:4px 12px; cursor:pointer; color:var(--text); font:inherit;
+  font-variant-numeric:tabular-nums; user-select:none;
+  transition:background .2s,border-color .2s;
+}
+#timer-pill:hover { border-color:var(--accent); }
+#timer-pill.running { border-color:var(--accent); background:var(--note-bg); }
+#timer-pill.done { border-color:#c0392b; background:rgba(192,57,43,.14); animation:tflash 1s ease-in-out infinite; }
+@keyframes tflash { 0%,100%{opacity:1} 50%{opacity:.55} }
+#timer-val { font-size:0.9rem; font-weight:900; color:var(--text); letter-spacing:0.02em; }
+.timer-reset {
+  background:none; border:none; color:var(--text2); cursor:pointer;
+  font-size:1rem; min-width:44px; min-height:44px; padding:0; line-height:1;
+}
+.timer-reset:hover { color:var(--accent); }
+
+.action-bar {
+  display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  margin-top:18px; padding:14px 18px;
+  background:var(--note-bg); border:1.5px solid var(--note-bd);
+  border-inline-start:1px solid var(--accent); border-radius:7px;
+}
+.action-do { flex:1 1 280px; font-size:1.08rem; color:var(--text); line-height:1.5; font-weight:650; }
+.action-do strong {
+  color:var(--accent); text-transform:uppercase; letter-spacing:0.08em;
+  font-size:.76rem; font-weight:900; margin-right:6px;
+}
+.action-rota {
+  font-size:0.95rem; color:var(--text2); font-weight:750;
+  background:var(--tag-bg); border:1px solid var(--border);
+  border-radius:20px; padding:5px 12px; white-space:nowrap;
+}
+.action-rota b { color:var(--text); }
+.asm-box {
+  background:var(--note-bg); border:1.5px solid var(--note-bd);
+  border-inline-start:1px solid var(--accent); border-radius:7px;
+  padding:9px 12px; margin-bottom:12px;
+}
+.asm-lbl {
+  font-size:.86rem; font-weight:900; text-transform:uppercase;
+  letter-spacing:0.12em; color:var(--accent); display:block; margin-bottom:4px;
+}
+.asm-txt { font-size:1.05rem; line-height:1.45; color:var(--text); font-weight:700; }
+.asm-txt.none { color:var(--text2); font-weight:600; font-style:italic; }
+.asm-wc { font-size:.92rem; color:var(--text2); font-weight:600; margin-top:4px; }
+.exp-item { display:flex; gap:9px; align-items:flex-start; padding:8px 0; font-size:1rem; line-height:1.45; }
+.exp-tick { color:var(--accent); font-weight:900; flex-shrink:0; }
+.empty-state { color:var(--text2); font-size:.9rem; line-height:1.45; padding:4px 0 8px; }
+
+@media (max-width:1023px) {
+  html,body { height:auto; min-height:100%; overflow:auto; }
+  body { min-height:100vh; min-height:100dvh; }
+  header { align-items:flex-start; flex-wrap:wrap; padding:12px 16px; }
+  .hdr-left { flex:1 1 320px; }
+  .purpose-line { white-space:normal; }
+  .hdr-right { flex:1 1 100%; justify-content:flex-end; flex-wrap:wrap; }
+  #main { overflow:visible; flex-direction:column; }
+  #day-panel { overflow:visible; min-height:52vh; padding:22px 20px; }
+  #sidebar { width:100%; min-width:0; border-left:0; border-top:1px solid var(--border); overflow:visible; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .s-panel { border-bottom:0; border-right:1px solid var(--border); }
+  #otd-bar { overflow-x:auto; }
+  #otd-content { min-width:760px; }
+}
+
+@media (max-width:640px) {
+  header { gap:10px; padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left)); }
+  .hdr-left { align-items:flex-start; gap:10px; }
+  .school-badge { font-size:.62rem; padding:5px 8px; margin-top:3px; }
+  .form-title { font-size:1.8rem; }
+  .year-label,.purpose-line { font-size:.78rem; }
+  .hdr-right { width:100%; min-width:0; justify-content:flex-start; gap:8px; }
+  .hdr-right > * { min-width:0; }
+  .date-block { flex:1 1 100%; text-align:left; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  #day-select { flex:1 1 170px; min-width:130px; }
+  .timer-group { flex:0 0 auto; }
+  #sync-indicator { min-width:44px; min-height:44px; align-items:center; justify-content:center; }
+  #ticker-wrap { height:44px; }
+  .ticker-label { padding:0 10px; }
+  .ticker-item { font-size:.9rem; padding:0 20px; }
+  #day-panel { padding:24px 16px 28px; min-height:0; }
+  .day-name { font-size:clamp(2.65rem,16vw,4rem); }
+  .day-sub { font-size:1.18rem; }
+  .task-item { padding:14px; gap:10px; }
+  .note-box,.action-bar { padding:12px; }
+  #sidebar { display:block; }
+  .s-panel { border-right:0; border-bottom:1px solid var(--border); padding:18px 16px; }
+  #otd-bar { display:block; overflow:visible; }
+  .otd-bar-hdr { min-width:0; width:100%; flex-direction:row; align-items:center; justify-content:space-between; border-right:0; border-bottom:1px solid var(--border); }
+  #otd-content { min-width:0; display:block; }
+  .otd-card { border-right:0; border-bottom:1px solid var(--border); min-height:84px; }
+  #edit-overlay { align-items:stretch; }
+  #edit-modal { width:100%; max-width:none; max-height:100dvh; min-height:100dvh; border:0; border-radius:0; }
+  .em-head,.em-actions { padding-inline:16px; }
+  .em-content { padding-inline:12px; }
+  .em-row { flex-direction:column; }
+  .em-in,.em-ta { font-size:1rem; }
+}
+
+@media (pointer:coarse) {
+  button,select,.hdr-btn,.ord-btn { min-height:44px; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  body,header,#ticker-wrap,#sidebar,.hdr-btn,.ord-btn,#timer-pill,.tog-sl,.tog-sl::before { transition:none!important; }
+  #timer-pill.done,.ticker-scroll { animation:none!important; transform:none!important; }
+}
+/* SHORT FORM-TIME ROUTINES */
+.activity-purpose { max-width:68ch; color:var(--text2); font-size:1.12rem; line-height:1.55; font-weight:600; margin-top:-4px; }
+.micro-routine { background:var(--surface); border:1px solid var(--border); border-radius:12px; overflow:hidden; box-shadow:0 8px 24px var(--shadow); }
+.routine-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:1px solid var(--border); }
+.routine-steps.four-step { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.routine-step { padding:12px 14px; border-right:1px solid var(--border); text-align:center; }
+.routine-step:last-child { border-right:0; }
+.step-name { display:block; color:var(--accent); font-size:.9rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
+.step-time { display:block; color:var(--text2); font-size:.9rem; font-weight:650; margin-top:3px; }
+.prompt-card { padding:clamp(18px,2.4vw,28px); }
+.prompt-kicker { color:var(--accent); font-size:.9rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; margin-bottom:10px; }
+.prompt-question { color:var(--text); font-size:clamp(1.5rem,1.95vw,2.35rem); font-weight:850; line-height:1.2; text-wrap:balance; max-width:none; }
+.prompt-followup { color:var(--text2); font-size:1.12rem; line-height:1.5; font-weight:600; margin-top:16px; padding-top:16px; border-top:1px solid var(--border); }
+.scenario { color:var(--text); font-size:1.25rem; line-height:1.5; font-weight:600; margin-bottom:18px; max-width:68ch; }
+.debate-routine { width:min(100%,1100px); }
+.debate-prompt { padding-block:clamp(28px,4vw,48px); }
+.debate-prompt .prompt-question { max-width:none; font-size:clamp(2rem,3.4vw,3.5rem); }
+.debate-prompt .prompt-followup { max-width:55ch; font-size:clamp(1.15rem,1.5vw,1.4rem); }
+.question-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 14px; }
+.question-category { color:var(--text2); font-size:1rem; font-weight:750; }
+.question-category strong { color:var(--accent); }
+.question-swap { min-height:44px; padding:9px 15px; border:1px solid var(--accent); border-radius:10px; background:var(--surface); color:var(--accent); font:inherit; font-weight:800; cursor:pointer; }
+.question-swap:hover,.question-swap:focus-visible { background:var(--accent); color:var(--on-accent); }
+.tuesday-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr); gap:18px; align-items:start; }
+.tuesday-grid .micro-routine { align-self:start; }
+.news-links { grid-column:1/-1; padding:16px; border:1px solid var(--border); border-radius:12px; background:var(--surface2); }
+.news-links h2 { margin:0 0 10px; color:var(--accent); font-size:1rem; letter-spacing:.08em; text-transform:uppercase; }
+.news-links-list { display:grid; gap:8px; }
+.news-link { display:block; padding:10px 12px; border-radius:8px; color:var(--text); background:var(--surface); border:1px solid var(--border); text-decoration:none; font-weight:700; line-height:1.3; }
+.news-link:hover,.news-link:focus-visible { border-color:var(--accent); background:var(--surface2); }
+.news-link small { display:block; margin-top:3px; color:var(--text2); font-size:.8rem; font-weight:600; }
+@media(max-width:900px){.tuesday-grid{grid-template-columns:1fr}.tuesday-grid .micro-routine{order:-1}.news-links{grid-column:auto}}
+@media(max-width:640px){.routine-steps.four-step{grid-template-columns:repeat(2,minmax(0,1fr))}.routine-steps.four-step .routine-step:nth-child(2){border-right:0}.routine-steps.four-step .routine-step:nth-child(-n+2){border-bottom:1px solid var(--border)}.routine-step{padding:9px 6px}.step-name,.step-time{font-size:.78rem}.prompt-card{padding:18px}.prompt-question{font-size:1.5rem}.prompt-followup{font-size:1rem}.activity-purpose{font-size:1rem}.question-toolbar{align-items:flex-start;flex-direction:column}.question-swap{width:100%}}
+/* BROADCAST STUDIO */
+body { position:relative; isolation:isolate; }
+body::before {
+  content:""; position:fixed; inset:-30% -15%; z-index:-1; pointer-events:none;
+  background:conic-gradient(from 100deg at 52% 8%,transparent 0 27%,var(--studio-light) 32%,transparent 38% 74%,var(--studio-light-soft) 80%,transparent 86%);
+}
+header { padding-block:12px; background:linear-gradient(110deg,var(--header-start) 0%,var(--header-mid) 56%,var(--header-end) 100%); box-shadow:0 8px 28px var(--shadow); }
+header .form-title { color:var(--header-text); }
+header .purpose-line,header #date-display { color:var(--header-muted); }
+header .year-label,header #week-display { color:var(--header-accent); }
+.school-badge { border-radius:999px; box-shadow:0 2px 10px var(--shadow); }
+.form-title { font-size:2.25rem; text-shadow:0 3px 18px rgba(0,0,0,.22); }
+#ticker-wrap { height:44px; border-bottom:1px solid var(--border); box-shadow:0 6px 22px var(--shadow); }
+.ticker-label { background:var(--ticker-label-bg); }
+#day-panel { padding:18px 28px; gap:14px; }
+.day-name { text-transform:uppercase; font-size:clamp(3.1rem,4.5vw,4.5rem); color:var(--text); }
+.day-header { padding-bottom:9px; }
+.day-sub { margin-top:3px; }
+.day-header { position:relative; }
+.day-header::after { content:""; position:absolute; right:0; bottom:-2px; width:38%; height:3px; background:linear-gradient(90deg,transparent,var(--header-text)); opacity:.72; }
+.task-item,.action-bar,.note-box { background:linear-gradient(105deg,var(--card-start),var(--card-end)); border:1px solid var(--card-border); box-shadow:0 8px 24px var(--card-shadow); }
+.task-item { transform:translateZ(0); transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s; }
+.task-item:hover { transform:translateX(4px); border-color:var(--accent); }
+[data-theme="light"] body::before { opacity:.32; }
+[data-theme="light"] .day-name { color:var(--accent2); }
+[data-theme="light"] .task-item,[data-theme="light"] .action-bar,[data-theme="light"] .note-box { background:linear-gradient(105deg,var(--card-start),var(--card-end)); border-color:var(--card-border); box-shadow:0 8px 24px var(--card-shadow); }
+#otd-bar { min-height:52px; max-height:52px; }
+.otd-bar-hdr { min-width:230px; padding:5px 14px; flex-direction:row; align-items:center; gap:9px; }
+.otd-bar-label { white-space:nowrap; }
+.otd-bar-refresh { margin:0; min-width:44px; min-height:44px; }
+#otd-content { min-width:0; }
+.otd-card { min-width:0; min-height:0; padding:6px 16px; border-right:0; }
+.otd-card:nth-child(n+2) { display:none; }
+.otd-meta { min-width:0; display:flex; align-items:baseline; gap:8px; }
+.otd-type { margin:0; }
+.otd-year { font-size:1.05rem; }
+.otd-text { -webkit-line-clamp:1; }
+@media (prefers-reduced-motion:reduce) { body::before { animation:none!important; } }
+@media (max-width:640px) {
+  .form-title{font-size:1.85rem}.day-name{font-size:clamp(2.7rem,14vw,4.1rem)}
+  #otd-bar { display:flex; min-height:50px; max-height:50px; overflow:hidden; }
+  .otd-bar-hdr { width:auto; min-width:0; flex:0 0 auto; border-right:1px solid var(--border); border-bottom:0; padding:5px 10px; }
+  #otd-date-lbl { display:none; }
+  #otd-updated { display:inline; font-size:.7rem; white-space:nowrap; }
+  #otd-content { display:flex; min-width:0; }
+  .otd-card { display:flex; padding:5px 10px; border-bottom:0; }
+  .otd-meta { display:none; }
+  .otd-text { font-size:.82rem; }
+}
+</style>
+<link rel="stylesheet" href="display.css">
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <div class="hdr-left">
+    <div>
+      <div class="form-title">Form Time</div>
+      <div class="year-label">YEAR 12 · SIXTH FORM</div>
+      <div class="purpose-line" id="purpose-line"></div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="date-block">
+      <div id="date-display"></div>
+      <div id="week-display"></div>
+    </div>
+    <select id="day-select" aria-label="Choose form-time day">
+      <option value="monday">Monday</option>
+      <option value="tuesday">Tuesday</option>
+      <option value="wednesday">Wednesday</option>
+      <option value="thursday">Thursday</option>
+    </select>
+    <span id="friday-status" class="day-select-status" hidden>Friday — lessons</span>
+    <button class="hdr-btn" id="theme-btn" onclick="toggleTheme()" aria-label="Use light theme">🌙</button>
+    <div class="header-options">
+      <button class="options-button" id="options-button" type="button" aria-label="More options" aria-expanded="false" aria-controls="options-menu">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      </button>
+      <div class="options-menu" id="options-menu" hidden>
+        <span id="sync-indicator" role="status" aria-live="polite" aria-label="Cloud sync status" style="display:none;font-size:.78rem;font-weight:800;">SYNC</span>
+        <button type="button" id="refresh-news">Refresh news</button>
+        <button type="button" id="display-edit" onclick="openEdit()">Edit content</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ══ TICKER ══ -->
+<div id="ticker-wrap">
+  <div class="ticker-label">NEWS <span id="ticker-updated" class="ticker-updated"></span></div>
+  <div class="ticker-track">
+    <div class="ticker-scroll" id="ticker-scroll" role="region" aria-label="Latest news headline">
+      <span class="ticker-item">Loading latest headlines…</span>
+    </div>
+  </div>
+  <button class="ticker-toggle" id="ticker-toggle" type="button" onclick="toggleTicker()" aria-pressed="false" aria-label="Pause headline rotation">Ⅱ</button>
+</div>
+
+<!-- ══ MAIN ══ -->
+<main id="main">
+  <div id="day-panel"></div>
+
+  <aside id="sidebar" aria-label="Also on today">
+    <div class="side-rotator" id="side-rotator">
+      <div id="panel-dates" class="s-panel">
+        <h2 class="s-panel-hdr">Key Dates</h2>
+        <div id="asm-next"></div>
+        <ul class="date-list" id="dates-list"></ul>
+      </div>
+
+      <div id="panel-expect" class="s-panel">
+        <h2 class="s-panel-hdr">Our Standards</h2>
+        <div id="expect-list"></div>
+      </div>
+    </div>
+    <div class="period-card" aria-live="off">
+      <h2 id="period-title">Period 1 begins in</h2>
+      <div class="period-time" id="period-countdown">--:--</div>
+      <div class="period-note" id="period-note">08:55 · school time</div>
+    </div>
+  </aside>
+</main>
+
+<!-- ══ ON THIS DAY — BOTTOM BAR ══ -->
+<div id="otd-bar">
+  <div class="otd-bar-hdr">
+    <span class="otd-bar-label">On This Day</span>
+    <span class="otd-bar-date" id="otd-date-lbl"></span>
+    <span class="otd-bar-date" id="otd-updated"></span>
+    <button class="otd-bar-refresh" onclick="fetchOTD(currentDay())" aria-label="Show different On This Day events">↻</button>
+  </div>
+  <div id="otd-content"><div style="padding:10px 18px;color:var(--text2);font-style:italic;font-size:0.88rem;">Loading…</div></div>
+</div>
+
+<!-- ══ EDIT MODAL ══ -->
+<div id="edit-overlay" aria-hidden="true">
+  <div id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title" tabindex="-1">
+    <div class="em-head">
+      <h2 class="em-title" id="edit-title">Edit Form Time</h2>
+      <button class="em-close" type="button" onclick="closeEdit()" aria-label="Close editor">×</button>
+    </div>
+    <div class="em-content">
+    <details class="editor-section" open>
+      <summary>This week</summary>
+      <div class="editor-section-body">
+
+    <div class="em-s">
+      <label class="em-lbl" for="ed-week">Week label (leave blank to calculate automatically)</label>
+      <input class="em-in" id="ed-week" type="text" placeholder="Auto: current Mon–Fri week">
+      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">Leave empty and the page works out this week's dates itself. Only fill in for holidays/exceptions.</span>
+    </div>
+    <div class="em-s">
+      <label class="em-lbl" for="ed-wisdomday">This week's Big Question day</label>
+      <select class="em-in" id="ed-wisdomday">
+        <option value="wednesday">Wednesday (default)</option>
+        <option value="thursday">Thursday — Assembly on Wednesday this week</option>
+      </select>
+    </div>
+    <div class="em-s">
+      <label class="em-lbl" for="ed-dates">Key dates (one per line)</label>
+      <textarea class="em-ta" id="ed-dates" rows="8"></textarea>
+    </div>
+
+    <hr class="em-div">
+
+    <div class="em-s">
+      <label class="em-lbl" for="ed-purpose">Purpose line (shown in the header every day)</label>
+      <input class="em-in" id="ed-purpose" placeholder="Why form time exists — in one sentence">
+      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">Keep it short. This is the answer to &ldquo;what is form time for?&rdquo;</span>
+    </div>
+
+    <div class="em-s">
+      <label class="em-lbl" for="ed-asm">Assembly rota (one per line: week | type | day | details)</label>
+      <textarea class="em-ta" id="ed-asm" rows="8"></textarea>
+      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">Use <strong>all</strong> for an assembly location, <strong>houses</strong> for named houses, or <strong>none</strong>. Example: <em>2026-09-07 | all | Tuesday | Dance Studio</em>. Use the week-commencing Monday.</span>
+    </div>
+
+    <div class="em-s">
+      <label class="em-lbl" for="ed-expect">Our standards (one per line)</label>
+      <textarea class="em-ta" id="ed-expect" rows="5"></textarea>
+    </div>
+
+    <div class="em-s">
+      <label class="em-lbl" for="ed-rota">Student rota: who leads this week</label>
+      <input class="em-in" id="ed-rota" placeholder="e.g. 12P — Aisha K.">
+      <label class="em-lbl" for="ed-timer" style="margin-top:8px;display:block">Starter timer (minutes)</label>
+      <input class="em-in" id="ed-timer" type="number" min="1" max="30" step="1">
+    </div>
+
+    <hr class="em-div">
+
+    <div class="em-s">
+      <span class="em-lbl">Daily guidance</span>
+      <span style="font-size:.82rem;color:var(--text2);margin-bottom:8px;display:block">A short delivery reminder shown below the activity. Leave blank to hide.</span>
+      <label class="em-lbl" for="ed-act-monday" style="display:block">Monday</label>
+      <input class="em-in" id="ed-act-monday">
+      <label class="em-lbl" for="ed-act-tuesday" style="margin-top:8px;display:block">Tuesday</label>
+      <input class="em-in" id="ed-act-tuesday">
+      <label class="em-lbl" for="ed-act-wednesday" style="margin-top:8px;display:block">Wednesday</label>
+      <input class="em-in" id="ed-act-wednesday">
+      <label class="em-lbl" for="ed-act-thursday" style="margin-top:8px;display:block">Thursday</label>
+      <input class="em-in" id="ed-act-thursday">
+    </div>
+      </div>
+    </details>
+
+    <details class="editor-section">
+      <summary>Big Question</summary>
+      <div class="editor-section-body">
+    <div class="em-s">
+      <label class="em-lbl" for="ed-bigquestions">Weekly questions (YYYY-MM-DD | question | follow-up)</label>
+      <textarea class="em-ta" id="ed-bigquestions" rows="9"></textarea>
+      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">Use the week-commencing Monday. A matching question appears first that week; tutors can then choose another from the approved question bank.</span>
+    </div>
+      </div>
+    </details>
+
+    <details class="editor-section">
+      <summary>Daily content</summary>
+      <div class="editor-section-body">
+    <div class="em-s">
+      <label class="em-lbl" for="ed-pulse-rotation">Monday classic view: rotating questions (theme | question | follow-up)</label>
+      <textarea class="em-ta" id="ed-pulse-rotation" rows="8"></textarea>
+      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">The new board uses “Prepare for your week” quiet time. These questions remain available in Classic view.</span>
+      <label class="em-lbl" for="ed-weekly-pulses" style="margin-top:12px;display:block">Optional dated questions (YYYY-MM-DD | question | follow-up)</label>
+      <textarea class="em-ta" id="ed-weekly-pulses" rows="7"></textarea>
+      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">Use the week-commencing Monday. A dated question takes priority over the rotation for that week.</span>
+    </div>
+
+    <hr class="em-div">
+
+    <div class="em-s">
+      <label class="em-lbl" for="ed-news-question">Tuesday: One Story question</label>
+      <input class="em-in" id="ed-news-question">
+      <label class="em-lbl" for="ed-news-followup" style="margin-top:8px;display:block">Optional follow-up</label>
+      <input class="em-in" id="ed-news-followup">
+    </div>
+
+    <hr class="em-div">
+
+    <div class="em-s">
+      <label class="em-lbl" for="ed-challenge-rotation">Thursday: rotating Quick Challenges</label>
+      <textarea class="em-ta" id="ed-challenge-rotation" rows="10"></textarea>
+      <span style="font-size:.82rem;color:var(--text2);margin-top:4px;display:block">One per line: title | scenario | question | follow-up. The next entry appears each week, then the list repeats. No student login or paper is needed.</span>
+    </div>
+
+      </div>
+    </details>
+
+    <details class="editor-section">
+      <summary>Display</summary>
+      <div class="editor-section-body">
+    <div class="em-s">
+      <span class="em-lbl">Show / Hide Panels</span>
+      <div class="tog-row">
+        <span class="tog-lbl">News Ticker</span>
+        <label class="tog"><input type="checkbox" id="tog-ticker" aria-label="Show news ticker"><span class="tog-sl"></span></label>
+      </div>
+      <div class="tog-row">
+        <span class="tog-lbl">Key Dates</span>
+        <label class="tog"><input type="checkbox" id="tog-dates" aria-label="Show key dates"><span class="tog-sl"></span></label>
+      </div>
+      <div class="tog-row">
+        <span class="tog-lbl">Our Standards</span>
+        <label class="tog"><input type="checkbox" id="tog-expect" aria-label="Show our standards"><span class="tog-sl"></span></label>
+      </div>
+    </div>
+
+    <div class="em-s">
+      <span class="em-lbl">Sidebar Panel Order</span>
+      <div id="order-list"></div>
+    </div>
+      </div>
+    </details>
+
+    <details class="editor-section">
+      <summary>Cloud sync</summary>
+      <div class="editor-section-body">
+    <div class="em-s">
+      <span class="em-lbl">Cloud Sync — make tutors see your edits live</span>
+      <div id="sync-status" style="font-size:0.8rem;color:var(--text2);margin-bottom:10px;">Not yet set up — see steps below.</div>
+
+      <button type="button" class="ord-btn" id="sync-retry" style="display:none;margin-bottom:12px;padding:9px 14px;font-size:0.85rem;" onclick="retrySync()">Retry cloud save</button>
+
+      <label class="em-lbl" for="ed-token">1. GitHub personal access token (this device only; never shared)</label>
+      <input class="em-in" id="ed-token" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+
+      <div class="em-row">
+        <button type="button" class="ord-btn" style="flex:1;padding:9px;font-size:0.85rem;" onclick="createSharedGist()">Create Shared Gist</button>
+      </div>
+
+      <label class="em-lbl" for="ed-gistid" style="margin-top:10px;display:block;">2. Shared Gist ID (filled automatically, or paste an existing one)</label>
+      <input class="em-in" id="ed-gistid" type="text" placeholder="e.g. 8f3a1c9b2e7d4f6a...">
+
+      <span style="font-size:.82rem;color:var(--text2);margin-top:8px;display:block;line-height:1.5">
+        Once a Gist ID is set and you click Save, your edits push to the cloud automatically.
+        Tutors' pages check this Gist on load and about every ten minutes — no token or setup needed on their end.
+      </span>
+    </div>
+      </div>
+    </details>
+
+    </div>
+    <div class="em-actions">
+      <button class="em-cancel" onclick="closeEdit()">Cancel</button>
+      <button class="em-save" id="edit-save" onclick="saveEdit()">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FIVE LETTERS GAME ══ -->
+<div id="word-overlay" aria-hidden="true">
+  <section class="word-game" id="word-game" role="dialog" aria-modal="true" aria-labelledby="word-title" tabindex="-1">
+    <div class="word-game-head">
+      <div>
+        <h2 id="word-title">Five Letters</h2>
+      </div>
+      <button class="word-close" type="button" onclick="closeWordGame()" aria-label="Close Five Letters">×</button>
+    </div>
+    <p class="word-clue" id="word-clue"></p>
+    <div class="word-board" id="word-board" aria-label="Six rows of five letters"></div>
+    <form class="word-entry" id="word-entry" onsubmit="submitWordGuess(event)">
+      <input class="word-input" id="word-input" type="text" minlength="5" maxlength="5" pattern="[A-Za-z]{5}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Enter a five-letter guess" placeholder="Five-letter guess">
+      <button class="word-submit" type="submit">Try word</button>
+    </form>
+    <div class="word-message" id="word-message" role="status" aria-live="polite"></div>
+    <button class="word-reset" id="word-reset" type="button" onclick="resetWordGame()">Play again</button>
+  </section>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+//  DEFAULTS  (pre-filled from your PowerPoint)
+// ════════════════════════════════════════════════
+const QUESTION_BANK=[
+  {c:"Technology",q:"Should people be allowed to remain anonymous online?",f:"When does privacy become a way to avoid responsibility?"},
+  {c:"Education",q:"Should students be able to choose every subject they study from age 14?",f:"What knowledge should everyone share?"},
+  {c:"Society",q:"Is equality of opportunity enough if outcomes remain very unequal?",f:"What would a genuinely fair starting point look like?"},
+  {c:"Ethics",q:"Is it ever right to break a rule because you believe the rule is wrong?",f:"Who should decide when an exception is justified?"},
+  {c:"The future",q:"Will life be better for your generation than for your parents' generation?",f:"Which change will matter most?"},
+  {c:"Media",q:"Should social-media companies decide what counts as misinformation?",f:"Who else could make that decision?"},
+  {c:"Environment",q:"Should environmentally harmful choices cost more?",f:"Would that be effective, or simply unfair to people with less money?"},
+  {c:"Success",q:"Is enjoying your work more important than earning a high salary?",f:"Would your answer change if other people depended on you?"},
+  {c:"Freedom",q:"Should freedom of speech protect opinions that most people find offensive?",f:"Where, if anywhere, should the boundary be?"},
+  {c:"Community",q:"Do people have a duty to help strangers?",f:"Does distance change that responsibility?"},
+  {c:"Science",q:"Should scientific progress ever be slowed down because of possible risks?",f:"How much evidence of harm should be needed?"},
+  {c:"Culture",q:"Should museums return objects acquired during the British Empire?",f:"Who can fairly decide where an object belongs?"},
+  {c:"Technology",q:"Should AI be allowed to make decisions that significantly affect people's lives?",f:"Which decisions must always involve a human?"},
+  {c:"Education",q:"Are examinations the fairest way to measure what someone knows?",f:"What would a better alternative need to avoid?"},
+  {c:"Society",q:"Should everyone receive a basic income, whether they work or not?",f:"Would it increase freedom or weaken responsibility?"},
+  {c:"Ethics",q:"Does a good result justify a dishonest action?",f:"Can you think of a case where it might?"},
+  {c:"The future",q:"Should governments plan for people to live to 120?",f:"What would have to change first?"},
+  {c:"Media",q:"Is a news organisation ever truly neutral?",f:"Is fairness more realistic than neutrality?"},
+  {c:"Environment",q:"Should frequent flyers pay substantially more tax?",f:"Should the purpose of the journey matter?"},
+  {c:"Success",q:"Is ambition always a positive quality?",f:"At what point can ambition become harmful?"},
+  {c:"Freedom",q:"Should people be free to make choices that are seriously harmful to themselves?",f:"When is intervention justified?"},
+  {c:"Community",q:"Should volunteering be a compulsory part of education?",f:"Does compulsory service still count as volunteering?"},
+  {c:"Science",q:"Should parents be allowed to select characteristics of future children?",f:"Is preventing illness different from choosing an advantage?"},
+  {c:"Culture",q:"Can you appreciate a work of art while rejecting the person who made it?",f:"Should some actions change how work is celebrated?"},
+  {c:"Technology",q:"Would society be better if smartphones had never been invented?",f:"Which benefit would be hardest to give up?"},
+  {c:"Education",q:"Should attendance at university be free for everyone?",f:"Who should pay for the wider benefits of higher education?"},
+  {c:"Society",q:"Should wealth have an upper limit?",f:"Would a limit be fair, practical or desirable?"},
+  {c:"Ethics",q:"Is doing nothing a moral choice when you could prevent harm?",f:"Does your responsibility depend on the personal cost?"},
+  {c:"The future",q:"Should today's voters be able to make decisions with consequences lasting a century?",f:"How could future generations be represented?"},
+  {c:"Media",q:"Do photographs show the truth?",f:"How can framing change a story without altering the image?"},
+  {c:"Environment",q:"Should economic growth remain a national priority during a climate emergency?",f:"Can prosperity be measured in another way?"},
+  {c:"Success",q:"Is failure necessary for meaningful success?",f:"Can people learn the same lessons without failing?"},
+  {c:"Freedom",q:"Should voting be a duty as well as a right?",f:"What should happen if someone refuses?"},
+  {c:"Community",q:"Do richer countries have a greater duty to accept refugees?",f:"What should determine a country's fair share?"},
+  {c:"Science",q:"Should extinct species be brought back if the technology becomes safe?",f:"Would conservation money be better spent elsewhere?"},
+  {c:"Culture",q:"Should public statues reflect history as it happened or values held today?",f:"Is adding context enough?"},
+  {c:"Technology",q:"Should there be a legal right to disconnect from work messages?",f:"Would the same rule suit every type of job?"},
+  {c:"Education",q:"Should schools reward effort as much as achievement?",f:"Can effort be measured fairly?"},
+  {c:"Society",q:"Is it fair for where someone lives to affect the opportunities they receive?",f:"Which services should be identical everywhere?"},
+  {c:"Ethics",q:"Is loyalty still a virtue when a friend is clearly wrong?",f:"What does a loyal response look like?"},
+  {c:"The future",q:"Will artificial intelligence make human creativity more or less valuable?",f:"What makes something genuinely creative?"},
+  {c:"Media",q:"Should public figures have less right to privacy than everyone else?",f:"Does public interest mean the same as public curiosity?"},
+  {c:"Environment",q:"Should individuals feel guilty about climate change?",f:"Does focusing on personal choices distract from larger responsibilities?"},
+  {c:"Success",q:"Is it better to be excellent at one thing or capable at many things?",f:"Which matters more in an uncertain future?"},
+  {c:"Freedom",q:"Should governments be able to restrict protest when it seriously disrupts daily life?",f:"Can an undisruptive protest still be effective?"},
+  {c:"Community",q:"Are we responsible for problems created before we were born?",f:"Does benefiting from the past create a duty today?"},
+  {c:"Science",q:"Should medical treatments be prioritised by need, likely benefit or personal responsibility?",f:"Which principle is fairest when resources are limited?"},
+  {c:"Culture",q:"Does a shared national identity matter?",f:"Can it include people with very different values and traditions?"},
+  {c:"Technology",q:"Should employers be allowed to use AI to select job applicants?",f:"Could an algorithm be fairer than a person?"},
+  {c:"Education",q:"Should students evaluate their teachers?",f:"How could feedback be useful without becoming a popularity contest?"},
+  {c:"Society",q:"Should inherited wealth be taxed more heavily than earned income?",f:"How much should parents be free to pass on?"},
+  {c:"Ethics",q:"Is an action still generous if the person doing it wants recognition?",f:"Do motives matter more than outcomes?"},
+  {c:"The future",q:"Should humanity invest more in exploring space than solving problems on Earth?",f:"Could the two goals support each other?"},
+  {c:"Media",q:"Does giving every viewpoint equal airtime always make coverage fair?",f:"When is one side not supported by enough evidence?"},
+  {c:"Environment",q:"Should future generations have legal rights today?",f:"Who could speak on their behalf?"},
+  {c:"Success",q:"Should people choose careers for their own fulfilment or for their value to society?",f:"Can one career satisfy both aims?"},
+  {c:"Freedom",q:"Should sixteen-year-olds have the right to vote in every UK election?",f:"Which responsibilities should come with that right?"},
+  {c:"Community",q:"Is social trust more important than strict rules?",f:"What happens when people expect others to behave badly?"},
+  {c:"Science",q:"Should scientific knowledge ever be kept secret?",f:"When could openness create unacceptable danger?"},
+  {c:"Culture",q:"Is preserving tradition a good enough reason to continue a practice?",f:"How should traditions change when values change?"},
+  {c:"Technology",q:"Should people own the data generated by their everyday activities?",f:"What would meaningful ownership allow them to do?"},
+  {c:"Education",q:"Is competition between students helpful or harmful?",f:"When does competition improve learning?"},
+  {c:"Society",q:"Should essential public services ever be run for profit?",f:"Can competition improve a service without weakening fairness?"},
+  {c:"Ethics",q:"Can a person be good while repeatedly making harmful choices?",f:"Should character be judged by intentions, actions or change?"},
+  {c:"The future",q:"Would a four-day working week improve society?",f:"Who might benefit least from the change?"},
+  {c:"Media",q:"Should news organisations avoid reporting some details during an unfolding crisis?",f:"When can speed or openness cause harm?"},
+  {c:"Environment",q:"Should access to nature be treated as a basic right?",f:"What responsibility would that place on landowners and government?"},
+  {c:"Success",q:"Does comparing yourself with others help you improve?",f:"When does comparison stop being useful?"},
+  {c:"Freedom",q:"Should there be limits on how much companies can influence people's choices?",f:"Where is the line between persuasion and manipulation?"},
+  {c:"Community",q:"Is it possible to build a strong community entirely online?",f:"What does physical presence add?"},
+  {c:"Science",q:"Should animals have legal rights similar to human rights?",f:"Which rights would make sense, and who would enforce them?"},
+  {c:"Culture",q:"Should popular culture be studied as seriously as classic literature and art?",f:"Who decides what deserves lasting attention?"},
+  {c:"Technology",q:"Should realistic AI-generated people have to be clearly labelled?",f:"Would a label be enough to prevent deception?"},
+  {c:"Education",q:"Should schools teach more practical life skills even if it means less academic content?",f:"Which knowledge would you remove to make room?"},
+  {c:"Society",q:"Is privacy becoming a luxury available mainly to wealthy people?",f:"What level of privacy should everyone be guaranteed?"},
+  {c:"Ethics",q:"Should people be judged by the standards of their own time or by ours?",f:"Can understanding context become an excuse?"},
+  {c:"The future",q:"Would you choose to know important events from your own future?",f:"Could that knowledge reduce your freedom?"},
+  {c:"Media",q:"Are people responsible for checking information before sharing it?",f:"How much checking is reasonable for an ordinary user?"},
+  {c:"Environment",q:"Should access to air travel be rationed rather than priced?",f:"Would equal allowances be genuinely fair?"},
+  {c:"Success",q:"Is being respected more valuable than being liked?",f:"Can seeking respect damage relationships?"},
+  {c:"Freedom",q:"Should schools be allowed to restrict students' social-media use outside school?",f:"When does an off-site action become the school's concern?"},
+  {c:"Community",q:"Does living in a diverse society require people to compromise some beliefs?",f:"Which beliefs should never be negotiable?"},
+  {c:"Science",q:"Should healthy people be paid to take part in medical research?",f:"When might payment become pressure?"},
+  {c:"Culture",q:"Does language shape what people are able to think?",f:"Can a new word change how society understands an issue?"}
+];
+
+const PULSE_ROTATION=[
+  {theme:"Learning",question:"What helped you understand something difficult last week?",followUp:"How could you use that approach again this week?"},
+  {theme:"Workload",question:"What is taking more time than you expected?",followUp:"What could you change this week? If you need support, speak to your tutor privately."},
+  {theme:"Belonging",question:"When have you felt most comfortable contributing in sixth form?",followUp:"What made that possible?"},
+  {theme:"Looking ahead",question:"What is one thing you want to be able to say you did by Friday?",followUp:"What is the first step you can take today?"},
+  {theme:"Learning",question:"What is one question from a lesson that you are still thinking about?",followUp:"Where could you look for an answer?"},
+  {theme:"Workload",question:"Which part of your week feels most manageable?",followUp:"What could you borrow from that routine for a harder day?"},
+  {theme:"Belonging",question:"Who has helped you settle in so far?",followUp:"How could you offer the same help to someone else?"},
+  {theme:"Looking ahead",question:"What upcoming task would be easier if you started it earlier?",followUp:"What could you do today?"},
+  {theme:"Learning",question:"Which study method has actually helped you remember something?",followUp:"How do you know it worked?"},
+  {theme:"Workload",question:"When do you do your best independent work?",followUp:"What gets in the way of using that time well?"},
+  {theme:"Belonging",question:"What makes it easier to ask a question in class?",followUp:"How could you make that easier for someone else?"},
+  {theme:"Looking ahead",question:"What do you want to be more confident doing by the end of this term?",followUp:"What small practice would help?"},
+  {theme:"Learning",question:"What have you changed your mind about in a subject recently?",followUp:"What evidence or conversation helped you reconsider?"},
+  {theme:"Workload",question:"What is one small task you could finish this week to free up attention?",followUp:"When will you do it?"},
+  {theme:"Belonging",question:"What helps someone feel part of a group when they are new?",followUp:"What could your form do more of?"},
+  {theme:"Looking ahead",question:"What would make the next month feel purposeful?",followUp:"Which step could begin this week?"}
+];
+const PULSE_START_WEEK=new Date(2026,8,21);
+const CHALLENGE_ROTATION=[
+  {title:"The Sixth-Form Survival Guide",scenario:"A new student asks your group how to settle in and succeed.",question:"What are the three most useful pieces of advice you would give them?",followUp:"Which piece of advice matters most — and why?"},
+  {title:"Two Deadlines",scenario:"Two assignments are due on the same day, and you have a commitment after school.",question:"How would you decide what to do first?",followUp:"What would you communicate early?"},
+  {title:"Feedback You Disagree With",scenario:"A teacher's feedback surprises you because you thought your work met the brief.",question:"How could you make use of that feedback?",followUp:"What question would you ask the teacher?"},
+  {title:"The Study Group",scenario:"Your study group keeps drifting into chat rather than revision.",question:"How would you make the next meeting useful?",followUp:"How could you raise it without blaming anyone?"},
+  {title:"An Unchecked Claim",scenario:"A striking claim appears in a group chat with no source attached.",question:"What would you check before passing it on?",followUp:"When is it better not to share?"},
+  {title:"A Missed Deadline",scenario:"You realise tonight that you cannot finish a task due tomorrow.",question:"What is the most responsible next step?",followUp:"What could prevent this happening again?"},
+  {title:"Competing Priorities",scenario:"A club, a friend and an assignment all need your time this week.",question:"What would you protect, postpone or ask for help with?",followUp:"How would you explain your decision?"},
+  {title:"A Quiet Teammate",scenario:"One person has not spoken while others dominate a group discussion.",question:"How could you invite their view without putting them on the spot?",followUp:"What could the whole group change?"},
+  {title:"Changing Your Mind",scenario:"You hear a strong argument against an opinion you shared yesterday.",question:"When is changing your mind a strength?",followUp:"What evidence would make you reconsider?"},
+  {title:"A Difficult Joke",scenario:"A friend makes a joke that another student finds upsetting.",question:"How would you respond in the moment?",followUp:"What might need a private conversation later?"},
+  {title:"Starting Revision",scenario:"A test is three weeks away and you only have short gaps to prepare.",question:"Which small action would help most this week?",followUp:"How would you know it was working?"},
+  {title:"Choosing Evidence",scenario:"Two websites give different answers to the same question.",question:"How would you decide which one to trust?",followUp:"What would you do if neither is reliable?"},
+  {title:"Independent Study",scenario:"You have a free study period but no urgent task to finish.",question:"What would make that time genuinely useful?",followUp:"What would you do in the first five minutes?"},
+  {title:"A Group Decision",scenario:"Your group must choose one idea, but nobody agrees.",question:"How would you reach a fair decision in five minutes?",followUp:"How would you include a quieter voice?"},
+  {title:"Asking for Help",scenario:"You do not understand a topic, but everyone else seems confident.",question:"What is the best way to ask for help?",followUp:"What could you say to make your question specific?"},
+  {title:"One More Commitment",scenario:"You are invited to take on something interesting during a busy week.",question:"How would you decide whether to say yes?",followUp:"What would you need to give up?"}
+];
+const RETIRED_WEEKLY_PULSES=[
+  {wc:"2026-09-21",question:"What is starting to work well for you in sixth form, and what still feels difficult?",followUp:"What could you try this week, or ask your tutor for help with?"},
+  {wc:"2026-09-28",question:"Which part of your week is taking more time or energy than it should?",followUp:"What is one change you could test this week?"},
+  {wc:"2026-10-05",question:"When have you felt most engaged in a lesson recently?",followUp:"What helped, and how could you bring more of that into this week?"},
+  {wc:"2026-10-12",question:"Which sixth-form routine would you like to strengthen before half term?",followUp:"What would a realistic first step look like?"},
+  {wc:"2026-10-19",question:"What have you learned about how you work best this half term?",followUp:"What will you keep or change after the break?"}
+];
+// Term 2 is scheduled in the page itself, so every device sees the same week.
+// Tutor-edited entries in the shared Gist take precedence where present.
+const TERM2_PLAN={
+  "2026-11-02":{
+    question:"What should you keep — or change — from your first half term?",followUp:"Which one change could you test this week?",
+    challenge:{title:"A fresh start",scenario:"You want this half term to feel more manageable than the last.",question:"Which one habit would you change first?",followUp:"How will you know whether it helps?"}
+  },
+  "2026-11-09":{
+    pulse:{theme:"Looking ahead",question:"What is one thing you want to improve this week?",followUp:"What is one action you could take today?"},
+    question:"Should schools teach practical life skills at the expense of academic content?",followUp:"Which subject or topic would you reduce to make room?",
+    challenge:{title:"Two deadlines",scenario:"Two assignments are due on the same day, and you have a commitment after school.",question:"How would you decide what to do first?",followUp:"What would you communicate early?"}
+  },
+  "2026-11-16":{
+    pulse:{theme:"Learning",question:"What feedback have you acted on recently?",followUp:"What difference did it make?"},
+    question:"Are exams the fairest way to show what someone knows?",followUp:"What would a fair alternative need to measure?",
+    challenge:{title:"Useful feedback",scenario:"A teacher’s feedback surprises you because you thought your work met the brief.",question:"What question could you ask to make the feedback useful?",followUp:"How would you use the answer next time?"}
+  },
+  "2026-11-23":{
+    question:"Should people be expected to check a claim before sharing it?",followUp:"How much checking is reasonable in an ordinary group chat?",
+    challenge:{title:"Two sources",scenario:"Two websites give different answers to the same question.",question:"How would you decide which one to trust?",followUp:"What would you do if neither is reliable?"}
+  },
+  "2026-11-30":{
+    pulse:{theme:"Workload",question:"What is taking more time than it should?",followUp:"What could you change or ask for help with this week?"},
+    question:"Should everyone have a right to disconnect from messages?",followUp:"Would the same rule work for students and adults?",
+    challenge:{title:"Independent study",scenario:"You have a free study period but no urgent task to finish.",question:"What would make that time genuinely useful?",followUp:"What would you do in the first five minutes?"}
+  },
+  "2026-12-07":{
+    pulse:{theme:"Learning",question:"Which study method has actually worked for you?",followUp:"How do you know it helped you remember something?"},
+    question:"Is competition between students helpful or harmful?",followUp:"When does it motivate, and when does it put people off?",
+    challenge:{title:"Starting revision",scenario:"A test is three weeks away and you only have short gaps to prepare.",question:"Which small action would help most this week?",followUp:"How would you know it was working?"}
+  },
+  "2026-12-14":{
+    pulse:{theme:"Looking back",question:"What have you learned about how you work this term?",followUp:"What will you keep doing in January?"},
+    question:"Is giving more valuable than receiving?",followUp:"Does your answer change if the gift is time rather than money?",
+    challenge:{title:"A contribution worth noticing",scenario:"Someone in your form has helped others this term without drawing attention to it.",question:"How could you recognise their contribution meaningfully?",followUp:"What is one thing you would like to contribute next term?"}
+  }
+};
+const TERM2_DEVELOPMENT_DAYS=new Set(["2026-11-02","2026-11-03","2026-11-23"]);
+const CURRENT_DATA_VERSION = 13;
+const DEFAULTS = {
+  dataVersion:CURRENT_DATA_VERSION,
+  week:"",
+  wisdomDay:"wednesday",
+  syncGistId:"0f39629c7813d766c54e81946dc6590c",
+  bigQuestions:[
+    {wc:"2026-09-07",question:"Is it more important to be happy now or successful in the future?",followUp:"Does real success sometimes require giving up too much?"},
+    {wc:"2026-09-14",question:"Should schools ban smartphones for the entire school day?",followUp:"Should sixth-form students be trusted to regulate their own use?"},
+    {wc:"2026-09-21",question:"Should university places be awarded purely on grades?",followUp:"Is considering someone's background fair, or a different kind of unfairness?"},
+    {wc:"2026-09-28",question:"Should people have to use their real identity on social media?",followUp:"Does anonymity protect people, or remove accountability?"},
+    {wc:"2026-10-05",question:"Should voting be compulsory?",followUp:"Is choosing not to vote a democratic right?"},
+    {wc:"2026-10-12",question:"Should private schools continue to exist?",followUp:"Should parents be free to buy educational advantages for their children?"},
+    {wc:"2026-10-19",question:"Should AI-generated work receive any academic credit?",followUp:"Where is the boundary between assistance and cheating?"}
+  ],
+  questionBank:QUESTION_BANK,
+  keyDates:[],
+  pulse:{
+    question:"What is one thing going well for you this week, and one thing you would like to improve?",
+    followUp:"What small step would help, and what support would make it easier?"
+  },
+  pulseRotation:PULSE_ROTATION,
+  weeklyPulses:[],
+  challengeRotation:CHALLENGE_ROTATION,
+  newsPrompt:{
+    question:"What happened, and why is it news today?",
+    followUp:"What would you want to know next?"
+  },
+  challenge:{
+    title:"The Sixth-Form Survival Guide",
+    scenario:"A new student joins sixth form next week and asks your group how to settle in and succeed.",
+    question:"What are the three most useful pieces of advice you would give them?",
+    followUp:"Which piece of advice matters most — and why?"
+  },
+  liveNewsUrl:"https://news.sky.com/watch-live",
+  purpose:"Your tutor writes your reference — form time is how they get to know you.",
+  actions:{
+    monday:"Choose one small action that will help you have a successful week.",
+    tuesday:"Be ready to explain the story clearly and name one question you still have.",
+    wednesday:"Take a position, then listen for one argument that challenges it.",
+    thursday:"Agree on the three strongest pieces of advice your group would give."
+  },
+  rota:"",
+  // Assembly rota — one entry per week-commencing Monday (YYYY-MM-DD).
+  // The Key Dates panel automatically shows NEXT week's entry.
+  assemblies:[
+    {wc:"2026-09-07",type:"all",day:"tuesday",location:"Dance Studio"},
+    {wc:"2026-09-14",type:"houses",day:"monday",houses:["Atholl","Penfold"]},
+    {wc:"2026-09-14",type:"houses",day:"tuesday",houses:["Chadwick","Reekie"]},
+    {wc:"2026-09-14",type:"houses",day:"wednesday",houses:["Darnley","Westbrook"]},
+    {wc:"2026-09-14",type:"houses",day:"thursday",houses:["Lynton"]},
+    {wc:"2026-09-21",type:"all",day:"tuesday",location:"Hall"},
+    {wc:"2026-09-28",type:"all",day:"tuesday",location:"Dance Studio"},
+    {wc:"2026-10-05",type:"all",day:"tuesday",location:"Mrs Absolon"},
+    {wc:"2026-10-12",type:"none"},
+    {wc:"2026-10-19",type:"all",day:"tuesday",location:"Hall"},
+    {wc:"2026-11-02",type:"none"},
+    {wc:"2026-11-09",type:"all",day:"tuesday",location:"Dance Studio"},
+    {wc:"2026-11-16",type:"houses",day:"monday",houses:["Darnley"]},
+    {wc:"2026-11-16",type:"houses",day:"tuesday",houses:["Westbrook","Lynton"]},
+    {wc:"2026-11-16",type:"houses",day:"wednesday",houses:["Atholl","Penfold"]},
+    {wc:"2026-11-16",type:"houses",day:"thursday",houses:["Chadwick","Reekie"]},
+    {wc:"2026-11-23",type:"all",day:"wednesday",location:"Hall"},
+    {wc:"2026-11-30",type:"all",day:"tuesday",location:"Dance Studio"},
+    {wc:"2026-12-07",type:"all",day:"tuesday",location:"Hall"},
+    {wc:"2026-12-14",type:"all",day:"thursday",location:"Dance Studio"}
+  ],
+  expectations:[
+    "Seated by the bell, bag down",
+    "Phones in bags — not on desks",
+    "Register in the first 3 minutes",
+    "Everyone speaks at least once a week",
+    "Tutor dismisses, not the bell"
+  ],
+  timerMins:5,
+  panels:{ ticker:true, dates:true, expect:true },
+  panelOrder:["dates","expect"]
+};
+
+const FIVE_LETTER_GAMES=[
+  {date:"2026-09-07",word:"START",clue:"To begin something new.",reveal:"START — to begin. Every strong week starts with one useful action."},
+  {date:"2026-09-09",word:"VOICE",clue:"The ability to express what you think.",reveal:"VOICE — the power to express an opinion. A strong voice also makes room to hear others."},
+  {date:"2026-09-10",word:"ADAPT",clue:"To change so that you can succeed in new conditions.",reveal:"ADAPT — to adjust successfully when circumstances change."},
+  {date:"2026-11-09",word:"FOCUS",clue:"To give something your full attention.",reveal:"FOCUS — choose one task and give it your full attention."},
+  {date:"2026-11-25",word:"CHECK",clue:"To make sure a claim is accurate.",reveal:"CHECK — a useful habit before passing information on."},
+  {date:"2026-12-10",word:"RECAP",clue:"A short review of what you have learned.",reveal:"RECAP — revisit key ideas before they fade."},
+  {date:"2026-12-16",word:"SHARE",clue:"To give others access to something useful.",reveal:"SHARE — your time and ideas can matter too."}
+];
+
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+let S = (()=>{ try{ const s=localStorage.getItem('ft-v3'); return migrateState(s?JSON.parse(s):{}); }catch{return clone(DEFAULTS);} })();
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function persist(){localStorage.setItem('ft-v3',JSON.stringify(S));}
+
+const ASSEMBLY_DAYS={mon:'monday',monday:'monday',tue:'tuesday',tuesday:'tuesday',wed:'wednesday',wednesday:'wednesday',thu:'thursday',thursday:'thursday',fri:'friday',friday:'friday'};
+function normaliseAssemblyDay(day){ return ASSEMBLY_DAYS[String(day||'').trim().toLowerCase()]||''; }
+function normaliseAssemblies(entries){
+  const result=[];
+  (Array.isArray(entries)?entries:[]).forEach(entry=>{
+    if(!entry||typeof entry!=='object'){ result.push({type:'legacy',raw:entry??null}); return; }
+    if(entry.type==='legacy'){ result.push(clone(entry)); return; }
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(entry.wc||'')){ result.push({type:'legacy',raw:clone(entry)}); return; }
+    if(entry.type==='none'){ result.push({wc:entry.wc,type:'none'}); return; }
+    if(entry.type==='all'&&normaliseAssemblyDay(entry.day)&&String(entry.location||'').trim()){
+      result.push({wc:entry.wc,type:'all',day:normaliseAssemblyDay(entry.day),location:String(entry.location).trim()}); return;
+    }
+    if(entry.type==='houses'&&normaliseAssemblyDay(entry.day)&&Array.isArray(entry.houses)&&entry.houses.length){
+      result.push({wc:entry.wc,type:'houses',day:normaliseAssemblyDay(entry.day),houses:entry.houses.map(h=>String(h).trim()).filter(Boolean)}); return;
+    }
+    const text=String(entry.txt||'').trim();
+    if(/^no assembly/i.test(text)){ result.push({wc:entry.wc,type:'none'}); return; }
+    const house=/^House assemblies\s*[—:-]\s*/i.test(text);
+    const before=result.length;
+    text.split(/\s*[·;]\s*/).forEach(part=>{
+      const match=part.replace(/^House assemblies\s*[—:-]\s*/i,'').match(/^(Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?)\s*[—:-]\s*(.+)$/i);
+      if(!match) return;
+      const day=normaliseAssemblyDay(match[1]); const details=match[2].trim();
+      if(house) result.push({wc:entry.wc,type:'houses',day,houses:details.split(/\s*&\s*|\s*,\s*/).filter(Boolean)});
+      else result.push({wc:entry.wc,type:'all',day,location:details});
+    });
+    if(result.length===before){
+      if(text) result.push({wc:entry.wc,type:'note',label:text});
+      else result.push({type:'legacy',raw:clone(entry)});
+    }
+  });
+  return result;
+}
+function assemblySummary(entries){
+  if(entries.some(a=>a.type==='none')) return 'No assembly this week';
+  const houses=entries.filter(a=>a.type==='houses');
+  if(houses.length) return 'House assemblies — '+houses.map(a=>`${cap(a.day.slice(0,3))}: ${a.houses.join(' & ')}`).join(' · ');
+  const all=entries.filter(a=>a.type==='all').map(a=>`${cap(a.day)} — ${a.location}`);
+  const notes=entries.filter(a=>a.type==='note').map(a=>a.label);
+  return all.concat(notes).join(' · ');
+}
+
+// Bring data from older builds forward without allowing removed panels or
+// stale Term 4 defaults to override the current site.
+function migrateState(input){
+  const raw=input&&typeof input==='object'?clone(input):{};
+  const state={...clone(DEFAULTS),...raw};
+  state.panels={...clone(DEFAULTS.panels),...(raw.panels||{})};
+  state.assemblies=normaliseAssemblies(Array.isArray(raw.assemblies)?raw.assemblies:DEFAULTS.assemblies);
+  // Add the Term 2 rota to saved data without touching weeks a tutor has already set.
+  if((Number(raw.dataVersion)||0)<13){
+    const savedWeeks=new Set(state.assemblies.map(a=>a.wc));
+    state.assemblies=state.assemblies.concat(normaliseAssemblies(DEFAULTS.assemblies).filter(a=>!savedWeeks.has(a.wc)));
+  }
+  state.bigQuestions=Array.isArray(raw.bigQuestions)?raw.bigQuestions:clone(DEFAULTS.bigQuestions);
+  state.weeklyPulses=Array.isArray(raw.weeklyPulses)?raw.weeklyPulses
+    .filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.wc||'')&&typeof p.question==='string'&&p.question.trim())
+    .map(p=>({wc:p.wc,question:p.question.trim(),followUp:String(p.followUp||'').trim()}))
+    :clone(DEFAULTS.weeklyPulses);
+  if((Number(raw.dataVersion)||0)<12){
+    state.weeklyPulses=state.weeklyPulses.filter(p=>{
+      const old=RETIRED_WEEKLY_PULSES.find(item=>item.wc===p.wc);
+      return !old||p.question!==old.question||p.followUp!==old.followUp;
+    });
+  }
+  const incomingRotation=Array.isArray(raw.pulseRotation)?raw.pulseRotation:DEFAULTS.pulseRotation;
+  state.pulseRotation=incomingRotation
+    .filter(p=>p&&typeof p.question==='string'&&p.question.trim())
+    .map(p=>({theme:String(p.theme||'Check in').trim(),question:p.question.trim(),followUp:String(p.followUp||'').trim()}));
+  if(!state.pulseRotation.length) state.pulseRotation=clone(DEFAULTS.pulseRotation);
+  if(!Array.isArray(raw.pulseRotation)&&raw.pulse?.question&&
+     raw.pulse.question!=="What would make your first full week of sixth form feel successful?"&&
+     raw.pulse.question!==DEFAULTS.pulse.question){
+    state.pulseRotation[0]={theme:"Check in",question:raw.pulse.question,followUp:String(raw.pulse.followUp||'')};
+  }
+  const incomingChallenges=Array.isArray(raw.challengeRotation)?raw.challengeRotation:DEFAULTS.challengeRotation;
+  state.challengeRotation=incomingChallenges
+    .filter(item=>item&&typeof item.question==='string'&&item.question.trim())
+    .map(item=>({
+      title:String(item.title||'Quick Challenge').trim(),
+      scenario:String(item.scenario||'').trim(),
+      question:item.question.trim(),
+      followUp:String(item.followUp||'').trim()
+    }));
+  if(!state.challengeRotation.length) state.challengeRotation=clone(DEFAULTS.challengeRotation);
+  // An older tutor-edited single challenge becomes part of the rotation.
+  const legacyChallenge=raw.challenge;
+  if(!Array.isArray(raw.challengeRotation)&&legacyChallenge?.question?.trim()&&
+     ['title','scenario','question','followUp'].some(key=>
+       String(legacyChallenge[key]||'').trim()!==String(DEFAULTS.challenge[key]||'').trim())){
+    state.challengeRotation[0]={
+      title:String(legacyChallenge.title||'Quick Challenge').trim(),
+      scenario:String(legacyChallenge.scenario||'').trim(),
+      question:legacyChallenge.question.trim(),
+      followUp:String(legacyChallenge.followUp||'').trim()
+    };
+  }
+  const incomingBank=Array.isArray(raw.questionBank)?raw.questionBank:DEFAULTS.questionBank;
+  state.questionBank=incomingBank
+    .filter(item=>item&&typeof item.q==='string'&&item.q.trim())
+    .map(item=>({c:String(item.c||'Discussion').trim(),q:item.q.trim(),f:String(item.f||'').trim()}));
+  if(!state.questionBank.length) state.questionBank=clone(DEFAULTS.questionBank);
+
+  const allowedPanels=['dates','expect'];
+  const requested=Array.isArray(raw.panelOrder)?raw.panelOrder:DEFAULTS.panelOrder;
+  state.panelOrder=[...new Set(requested.filter(k=>allowedPanels.includes(k)))];
+  allowedPanels.forEach(k=>{ if(!state.panelOrder.includes(k)) state.panelOrder.push(k); });
+
+  if((Number(raw.dataVersion)||0)<CURRENT_DATA_VERSION){
+    const legacyGistIds=[
+      'b0f84c0d1abc42090b0be988623ff407',
+      'c852c6994161c20c169504e68c074914'
+    ];
+    if(legacyGistIds.includes(state.syncGistId)) state.syncGistId=DEFAULTS.syncGistId;
+    state.actions={...clone(DEFAULTS.actions),...(raw.actions||{})};
+    if(!raw.newsPrompt || raw.newsPrompt.question==="What do we know as fact, and what is still interpretation or opinion?"){
+      state.newsPrompt=clone(DEFAULTS.newsPrompt);
+    }
+    state.pulse={...clone(DEFAULTS.pulse),...(raw.pulse||{})};
+    state.challenge={...clone(DEFAULTS.challenge),...(raw.challenge||{})};
+  }
+  // Replace only the retired first-week default; leave tutor-written prompts intact.
+  if(raw.pulse?.question==="What would make your first full week of sixth form feel successful?"){
+    state.pulse=clone(DEFAULTS.pulse);
+  }
+
+  state.liveNewsUrl=DEFAULTS.liveNewsUrl;
+  delete state.ytUrl;
+  delete state.theme;
+  delete state.usedQuotes;
+  delete state.wisdom;
+  state.dataVersion=CURRENT_DATA_VERSION;
+  return state;
+}
+
+// ════════════════════════════════════════════════
+//  THEME
+// ════════════════════════════════════════════════
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  const btn=document.getElementById('theme-btn');
+  btn.textContent=t==='dark'?'☀️':'🌙';
+  btn.setAttribute('aria-label',t==='dark'?'Use light theme':'Use dark theme');
+}
+const THEME_KEY='ft-theme';
+function getTheme(){ return localStorage.getItem(THEME_KEY)==='light'?'light':'dark'; }
+function toggleTheme(){
+  const theme=getTheme()==='dark'?'light':'dark';
+  localStorage.setItem(THEME_KEY,theme);
+  applyTheme(theme);
+}
+applyTheme(getTheme());
+
+// ════════════════════════════════════════════════
+//  DATE / DAY
+// ════════════════════════════════════════════════
+const WDAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+let showingFridayNoForm=false;
+function initDay(){
+  const d=WDAYS[new Date().getDay()];
+  showingFridayNoForm=d==='friday';
+  const select=document.getElementById('day-select');
+  const fridayStatus=document.getElementById('friday-status');
+  select.value=(showingFridayNoForm||d==='saturday'||d==='sunday')?'monday':d;
+  select.hidden=showingFridayNoForm;
+  fridayStatus.hidden=!showingFridayNoForm;
+  select.setAttribute('aria-label',showingFridayNoForm?'Friday has no form time':'Choose form-time day');
+}
+function currentDay(){ return showingFridayNoForm?'friday':document.getElementById('day-select').value; }
+function updateHeader(){
+  document.getElementById('date-display').textContent=
+    new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const label=(S.week&&S.week.trim())?S.week.trim():autoWeekLabel();
+  document.getElementById('week-display').textContent='Week: '+label;
+}
+
+// ════════════════════════════════════════════════
+//  UTILITIES
+// ════════════════════════════════════════════════
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+// Scores an On This Day entry: UK relevance + signs of being a
+// genuinely notable/famous figure or event, rather than an obscure
+// regional one. Used to bias selection away from random minor
+// sportspeople etc. towards things a UK sixth-form class will recognise.
+const UK_REGEX=/\b(Britain|British|U\.?K\.?|United Kingdom|England|English|Scotland|Scottish|Wales|Welsh|London|Ireland|Irish|Northern Ireland)\b/i;
+function scoreOTD(item){
+  let score=0;
+  const text=item.text||'';
+  if(UK_REGEX.test(text)) score+=4;
+  const page=(item.pages||[])[0];
+  if(page){
+    if(page.thumbnail&&page.thumbnail.source) score+=2;     // has an image = usually well-documented
+    if(page.extract&&page.extract.length>400) score+=1;     // longer extract = more written about
+    if(page.description){
+      const d=page.description.toLowerCase();
+      // de-prioritise narrow/niche-sounding entries
+      if(/\b(footballer|tennis|cyclist|swimmer|athlete|skier|wrestler|boxer|curler)\b/.test(d)&&!UK_REGEX.test(text)) score-=2;
+    }
+  }
+  return score;
+}
+function pickBest(list,topN=5){
+  if(!list||!list.length) return null;
+  const scored=list.map(item=>({item,score:scoreOTD(item)}));
+  scored.sort((a,b)=>b.score-a.score);
+  const top=scored.slice(0,Math.min(topN,scored.length));
+  return shuffle(top)[0].item;
+}
+function cap(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+
+// Auto-calculates "DD/MM/YY – DD/MM/YY" for the current Mon–Fri week
+function autoWeekLabel(){
+  const now=new Date();
+  const dow=now.getDay();
+  const monday=new Date(now);
+  monday.setDate(now.getDate()-(dow===0?6:dow-1));
+  const friday=new Date(monday);
+  friday.setDate(monday.getDate()+4);
+  const fmt=d=>`${d.getDate()}/${d.getMonth()+1}/${String(d.getFullYear()).slice(-2)}`;
+  return `${fmt(monday)} – ${fmt(friday)}`;
+}
+
+// ════════════════════════════════════════════════
+//  ASSEMBLY LOOKAHEAD — shows NEXT week's assembly
+//  in the Key Dates panel, so tutors and students
+//  always get a week's notice.
+// ════════════════════════════════════════════════
+function mondayOf(date){
+  const dow=date.getDay();
+  const m=new Date(date);
+  m.setDate(date.getDate()-(dow===0?6:dow-1));
+  m.setHours(0,0,0,0);
+  return m;
+}
+function isoDate(d){
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function nextWeekCommencing(){
+  const m=mondayOf(new Date());
+  m.setDate(m.getDate()+7);
+  return m;
+}
+function prettyWC(d){
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `w/c ${d.getDate()} ${months[d.getMonth()]}`;
+}
+function renderNextAssembly(){
+  const box=document.getElementById('asm-next');
+  if(!box) return;
+  const nw=nextWeekCommencing();
+  const key=isoDate(nw);
+  const list=S.assemblies||DEFAULTS.assemblies||[];
+  const hit=list.filter(a=>a.wc===key);
+  if(!hit.length){
+    box.innerHTML=TERM2_PLAN[key]
+      ?`<div class="asm-box"><span class="asm-lbl">Next week's assembly</span><div class="asm-txt none">Timetable to be confirmed</div><div class="asm-wc">${prettyWC(nw)}</div></div>`
+      :'';
+    return;
+  }
+  const none=hit.some(a=>a.type==='none');
+  box.innerHTML=`
+    <div class="asm-box">
+      <span class="asm-lbl">Next Week's Assembly</span>
+      <div class="asm-txt${none?' none':''}">${esc(assemblySummary(hit))}</div>
+      <div class="asm-wc">${prettyWC(nw)}</div>
+    </div>`;
+}
+
+function assemblyForDay(day,date=new Date()){
+  const key=isoDate(mondayOf(date));
+  const entries=(S.assemblies||DEFAULTS.assemblies||[]).filter(a=>a.wc===key);
+  if(!entries.length||entries.some(a=>a.type==='none')) return null;
+  const hit=entries.find(a=>a.day===day);
+  if(!hit) return null;
+  return hit.type==='houses'
+    ?{location:hit.houses.join(' & '),houseSpecific:true}
+    :{location:hit.location||'See your tutor for the location',houseSpecific:false};
+}
+
+// ════════════════════════════════════════════════
+//  DAY PANEL RENDER
+// ════════════════════════════════════════════════
+function renderDay(day){
+  const p=document.getElementById('day-panel');
+  if(day!=='friday'&&TERM2_DEVELOPMENT_DAYS.has(isoDate(contentDateForDay(day)))){
+    p.innerHTML=`<div class="no-form-time"><h1 class="day-name">${cap(day)}</h1><strong>Development day — no form time.</strong></div>`;
+    p.scrollTop=0;
+    return;
+  }
+  const wisdomDay=S.wisdomDay||'wednesday';
+  const challengeDay=wisdomDay==='wednesday'?'thursday':'wednesday';
+  const assembly=day==='friday'?null:assemblyForDay(day);
+  if(assembly && !assembly.houseSpecific) p.innerHTML=renderAssemblyToday(day,assembly.location);
+  else if(day==='friday') p.innerHTML=renderNoFormTime();
+  else if(day==='monday') p.innerHTML=renderPulse();
+  else if(day==='tuesday') p.innerHTML=renderTuesday();
+  else if(day===wisdomDay) p.innerHTML=renderBigQuestion(day);
+  else if(day===challengeDay) p.innerHTML=renderChallenge(day);
+  else p.innerHTML=renderChallenge(day);
+  if(assembly?.houseSpecific) p.insertAdjacentHTML('afterbegin',renderHouseAssemblyNotice(day,assembly.location));
+  const wordGame=!(assembly && !assembly.houseSpecific)?wordGameForDay(day):null;
+  if(wordGame){
+    p.querySelector('.day-header')?.insertAdjacentHTML('afterend',
+      `<div class="word-launch-wrap">
+        <span class="word-launch-note">Warm up your thinking with today's word challenge.</span>
+        <button class="word-launch" type="button" onclick="openWordGame('${wordGame.date}')">Five Letters</button>
+      </div>`);
+  }
+  // Tuesday already has a video, a main question and a follow-up; a fourth
+  // instruction adds scrolling without helping the classroom routine.
+  if(day!=='friday' && day!=='tuesday' && !(assembly && !assembly.houseSpecific)) p.insertAdjacentHTML('beforeend', renderActionBar(day));
+  p.scrollTop=0;
+}
+
+// On Friday and at the weekend, the selector previews the coming school week.
+function scheduledDateForDay(day){
+  const date=weekdayDate(day);
+  const today=new Date().getDay();
+  if(today===0||today>=5) date.setDate(date.getDate()+7);
+  return isoDate(date);
+}
+
+function wordGameForDay(day){
+  return FIVE_LETTER_GAMES.find(game=>game.date===scheduledDateForDay(day))||null;
+}
+
+let activeWordGame=null;
+let wordGuesses=[];
+let wordReturnFocus=null;
+
+function wordStorageKey(){ return activeWordGame?`ft-five-letters-${activeWordGame.date}`:''; }
+
+function openWordGame(date){
+  activeWordGame=FIVE_LETTER_GAMES.find(game=>game.date===date)||null;
+  if(!activeWordGame) return;
+  wordReturnFocus=document.activeElement;
+  try{ wordGuesses=JSON.parse(localStorage.getItem(wordStorageKey())||'[]'); }catch{ wordGuesses=[]; }
+  if(!Array.isArray(wordGuesses)) wordGuesses=[];
+  wordGuesses=wordGuesses.filter(g=>/^[A-Z]{5}$/.test(g)).slice(0,6);
+  document.getElementById('word-clue').textContent='Clue: '+activeWordGame.clue;
+  document.getElementById('word-overlay').classList.add('open');
+  document.getElementById('word-overlay').setAttribute('aria-hidden','false');
+  document.body.classList.add('modal-open');
+  paintWordGame();
+  document.getElementById('word-game').focus();
+  setTimeout(()=>document.getElementById('word-input').focus(),0);
+}
+
+function closeWordGame(){
+  document.getElementById('word-overlay').classList.remove('open');
+  document.getElementById('word-overlay').setAttribute('aria-hidden','true');
+  document.body.classList.remove('modal-open');
+  if(wordReturnFocus?.focus) wordReturnFocus.focus();
+}
+
+function scoreWordGuess(guess,answer){
+  const result=Array(5).fill('absent');
+  const remaining=answer.split('');
+  guess.split('').forEach((letter,i)=>{
+    if(letter===answer[i]){ result[i]='correct'; remaining[i]=null; }
+  });
+  guess.split('').forEach((letter,i)=>{
+    if(result[i]==='correct') return;
+    const match=remaining.indexOf(letter);
+    if(match!==-1){ result[i]='present'; remaining[match]=null; }
+  });
+  return result;
+}
+
+function paintWordGame(){
+  if(!activeWordGame) return;
+  const board=document.getElementById('word-board');
+  board.innerHTML=Array.from({length:6},(_,rowIndex)=>{
+    const guess=wordGuesses[rowIndex]||'';
+    const scores=guess?scoreWordGuess(guess,activeWordGame.word):Array(5).fill('');
+    const tiles=Array.from({length:5},(_,i)=>{
+      const letter=guess[i]||'';
+      const state=scores[i];
+      const label=letter?`${letter}, ${state}`:`Empty letter ${i+1}`;
+      return `<span class="word-tile ${state}" aria-label="${label}">${letter}</span>`;
+    }).join('');
+    return `<div class="word-row" aria-label="Guess ${rowIndex+1}">${tiles}</div>`;
+  }).join('');
+  const won=wordGuesses.includes(activeWordGame.word);
+  const finished=won||wordGuesses.length>=6;
+  const message=document.getElementById('word-message');
+  message.textContent=won?activeWordGame.reveal:wordGuesses.length>=6?`The word was ${activeWordGame.word}. ${activeWordGame.reveal}`:`${6-wordGuesses.length} ${6-wordGuesses.length===1?'guess':'guesses'} remaining.`;
+  document.getElementById('word-entry').style.display=finished?'none':'flex';
+  document.getElementById('word-reset').style.display=finished?'block':'none';
+}
+
+function submitWordGuess(event){
+  event.preventDefault();
+  if(!activeWordGame) return;
+  const input=document.getElementById('word-input');
+  const guess=input.value.trim().toUpperCase();
+  if(!/^[A-Z]{5}$/.test(guess)){
+    document.getElementById('word-message').textContent='Enter exactly five letters.';
+    input.focus();
+    return;
+  }
+  if(wordGuesses.includes(guess)){
+    document.getElementById('word-message').textContent='That word has already been tried.';
+    input.select();
+    return;
+  }
+  wordGuesses.push(guess);
+  localStorage.setItem(wordStorageKey(),JSON.stringify(wordGuesses));
+  input.value='';
+  paintWordGame();
+  if(document.getElementById('word-entry').style.display!=='none') input.focus();
+}
+
+function resetWordGame(){
+  wordGuesses=[];
+  localStorage.removeItem(wordStorageKey());
+  document.getElementById('word-input').value='';
+  paintWordGame();
+  document.getElementById('word-input').focus();
+}
+
+function renderAssemblyToday(day,location){
+  return `
+    <div class="assembly-today">
+      <div class="assembly-day">${cap(day)}</div>
+      <h1>Assembly today</h1>
+      <p>Go directly to <strong>${esc(location)}</strong>.</p>
+      <span>No form-time activity today</span>
+    </div>`;
+}
+
+function renderHouseAssemblyNotice(day,houses){
+  return `<div class="house-assembly-notice"><strong>${cap(day)} house assembly:</strong> ${esc(houses)} attend assembly. Other forms continue with today's activity.</div>`;
+}
+
+function renderNoFormTime(){
+  return `
+    <div class="no-form-time">
+      <h1 class="day-name">Friday</h1>
+      <strong>No form time — straight to lessons.</strong>
+    </div>`;
+}
+
+// Tutor-facing prompt: what to actually DO with the screen today,
+// plus which student is leading this week.
+function renderActionBar(day){
+  const acts=S.actions||DEFAULTS.actions;
+  const act=acts[day]||'';
+  const rota=(S.rota||'').trim();
+  if(!act && !rota) return '';
+  return `
+    <div class="action-bar">
+      ${act?`<div class="action-do">${esc(act)}</div>`:'<div class="action-do"></div>'}
+      ${rota?`<div class="action-rota">This week: <b>${esc(rota)}</b></div>`:''}
+    </div>`;
+}
+
+function renderRoutine(question,followUp,kicker='Your question'){
+  return `
+    <div class="micro-routine">
+      <div class="routine-steps" aria-label="Think, pair, share routine">
+        <div class="routine-step"><span class="step-name">Think</span><span class="step-time">30 seconds</span></div>
+        <div class="routine-step"><span class="step-name">Pair</span><span class="step-time">2 minutes</span></div>
+        <div class="routine-step"><span class="step-name">Share</span><span class="step-time">4 minutes</span></div>
+      </div>
+      <div class="prompt-card">
+        <div class="prompt-kicker">${esc(kicker)}</div>
+        <div class="prompt-question">${esc(question)}</div>
+        ${followUp?`<div class="prompt-followup"><strong>Go further:</strong> ${esc(followUp)}</div>`:''}
+      </div>
+    </div>`;
+}
+
+function renderDebateRoutine(question,followUp){
+  return `
+    <div class="micro-routine debate-routine">
+      <div class="routine-steps four-step" aria-label="Decide, discuss, challenge, share routine">
+        <div class="routine-step"><span class="step-name">Decide</span><span class="step-time">30 seconds</span></div>
+        <div class="routine-step"><span class="step-name">Discuss</span><span class="step-time">2 minutes</span></div>
+        <div class="routine-step"><span class="step-name">Challenge</span><span class="step-time">2 minutes</span></div>
+        <div class="routine-step"><span class="step-name">Share</span><span class="step-time">3 minutes</span></div>
+      </div>
+      <div class="prompt-card debate-prompt">
+        <div class="prompt-question">${esc(question)}</div>
+        ${followUp?`<div class="prompt-followup"><strong>Consider:</strong> ${esc(followUp)}</div>`:''}
+      </div>
+    </div>`;
+}
+
+function rotationIndexForWeek(date,length){
+  const weeksSinceStart=Math.round((mondayOf(date)-PULSE_START_WEEK)/604800000);
+  return ((weeksSinceStart%length)+length)%length;
+}
+
+function renderPulse(){
+  // One-day paper task: never carry it into another Monday's preview or rotation.
+  if(isoDate(new Date())==='2026-10-19'||new URLSearchParams(location.search).get('reflectionPreview')==='1') return `
+    <div class="day-header">
+      <h1 class="day-name">Monday</h1>
+      <div class="day-sub">Half-term reflection</div>
+    </div>
+    <div class="micro-routine">
+      <div class="routine-steps" aria-label="Reflection sheet steps">
+        <div class="routine-step"><span class="step-name">Complete</span></div>
+        <div class="routine-step"><span class="step-name">Name</span></div>
+        <div class="routine-step"><span class="step-name">Hand in</span></div>
+      </div>
+      <div class="prompt-card">
+        <div class="prompt-kicker">Today's task</div>
+        <div class="prompt-question">Complete your reflection sheet in honest detail.</div>
+        <div class="prompt-followup">Write your name on it, then hand it to your tutor.</div>
+      </div>
+    </div>`;
+  const monday=mondayOf(contentDateForDay('monday'));
+  const weekKey=isoDate(monday);
+  const rotation=S.pulseRotation?.length?S.pulseRotation:DEFAULTS.pulseRotation;
+  const pulse=(S.weeklyPulses||[]).find(p=>p.wc===weekKey)||TERM2_PLAN[weekKey]?.pulse||rotation[rotationIndexForWeek(monday,rotation.length)];
+  return `
+    <div class="day-header">
+      <h1 class="day-name">Monday</h1>
+      <div class="day-sub">Weekly Pulse</div>
+    </div>
+    <p class="activity-purpose">A quick check-in to start the week with intention and help your tutor understand what you need.</p>
+    ${renderRoutine(pulse.question,pulse.followUp,pulse.theme||'Check in')}`;
+}
+
+function renderTuesday(){
+  const news=S.newsPrompt||DEFAULTS.newsPrompt;
+  const liveUrl=esc(DEFAULTS.liveNewsUrl);
+  return `
+    <div class="day-header">
+      <h1 class="day-name">Tuesday</h1>
+      <div class="day-sub">One Story</div>
+    </div>
+    <p class="activity-purpose">Use one current story to understand what happened, why it matters and what you want to know next.</p>
+    <div class="tuesday-grid">
+      <div class="live-news-card">
+        <h2>Watch Sky News live</h2>
+        <p>The official live channel opens on Sky News, avoiding YouTube sign-in prompts on school devices.</p>
+        <a class="live-news-link" href="${liveUrl}" target="_blank" rel="noopener noreferrer">Open the live channel</a>
+      </div>
+      ${renderRoutine(news.question,news.followUp,'One story')}
+      <section class="news-links" aria-labelledby="news-links-title">
+        <h2 id="news-links-title">Today’s reading</h2>
+        <div class="news-links-list" id="news-articles"><div class="loading-txt">Loading article links…</div></div>
+      </section>
+    </div>
+    `;
+}
+
+function bigQuestionForDate(date=new Date()){
+  const weekKey=isoDate(mondayOf(date));
+  return (S.bigQuestions||DEFAULTS.bigQuestions||[]).find(q=>q.wc===weekKey)
+    ||(TERM2_PLAN[weekKey]?.question?{wc:weekKey,question:TERM2_PLAN[weekKey].question,followUp:TERM2_PLAN[weekKey].followUp}:null);
+}
+
+const questionChoiceByWeek={};
+function questionOptionsForDate(date){
+  const bank=Array.isArray(S.questionBank)&&S.questionBank.length?S.questionBank:DEFAULTS.questionBank;
+  const monday=mondayOf(date);
+  const scheduled=bigQuestionForDate(date);
+  const weekNumber=Math.abs(Math.floor(monday.getTime()/604800000));
+  const start=(weekNumber*13)%bank.length;
+  const options=[];
+  if(scheduled) options.push({category:'Planned question',question:scheduled.question,followUp:scheduled.followUp||''});
+  for(let i=0;i<bank.length;i++){
+    const item=bank[(start+i)%bank.length];
+    if(!options.some(existing=>existing.question===item.q)){
+      options.push({category:item.c||'Discussion',question:item.q,followUp:item.f||''});
+    }
+  }
+  return options;
+}
+
+function selectedQuestionForDate(date){
+  const weekKey=isoDate(mondayOf(date));
+  const options=questionOptionsForDate(date);
+  const choice=questionChoiceByWeek[weekKey]||0;
+  return options[choice%options.length];
+}
+
+function cycleBigQuestion(day){
+  const date=contentDateForDay(day);
+  const weekKey=isoDate(mondayOf(date));
+  const options=questionOptionsForDate(date);
+  questionChoiceByWeek[weekKey]=((questionChoiceByWeek[weekKey]||0)+1)%options.length;
+  renderDay(day);
+  requestAnimationFrame(()=>document.getElementById('another-question')?.focus());
+}
+
+// On weekends the day selector previews the next school week (the same
+// convention used by the default Monday selection), so weekly content is
+// resolved against that upcoming week rather than an already-finished one.
+function contentDateForDay(dayName){
+  const date=weekdayDate(dayName);
+  const dow=new Date().getDay();
+  if(dow===0||dow===6) date.setDate(date.getDate()+7);
+  return date;
+}
+
+function renderBigQuestion(day){
+  const selected=selectedQuestionForDate(contentDateForDay(day));
+  return `
+    <div class="day-header">
+      <h1 class="day-name">${cap(day)}</h1>
+      <div class="day-sub">Big Question</div>
+    </div>
+    <p class="activity-purpose">Use one worthwhile question to practise listening, reasoning and respectful disagreement.</p>
+    <div class="question-toolbar">
+      <div class="question-category">${selected.category==='Planned question'?'<strong>Planned question</strong>':`Topic: <strong>${esc(selected.category)}</strong>`}</div>
+      <button class="question-swap" id="another-question" type="button" onclick="cycleBigQuestion('${esc(day)}')">Another question</button>
+    </div>
+    <div aria-live="polite">
+      ${renderDebateRoutine(selected.question,selected.followUp)}
+    </div>`;
+}
+
+function renderChallenge(day){
+  const rotation=S.challengeRotation?.length?S.challengeRotation:DEFAULTS.challengeRotation;
+  const date=contentDateForDay(day);
+  const weekKey=isoDate(mondayOf(date));
+  const challenge=TERM2_PLAN[weekKey]?.challenge||rotation[rotationIndexForWeek(date,rotation.length)];
+  return `
+    <div class="day-header">
+      <h1 class="day-name">${cap(day)}</h1>
+      <div class="day-sub">Quick Challenge</div>
+    </div>
+    <p class="activity-purpose">Practise one useful sixth-form skill through a short scenario — no worksheets or devices needed.</p>
+    <div class="micro-routine">
+      <div class="routine-steps" aria-label="Think, pair, share routine">
+        <div class="routine-step"><span class="step-name">Think</span><span class="step-time">30 seconds</span></div>
+        <div class="routine-step"><span class="step-name">Pair</span><span class="step-time">2 minutes</span></div>
+        <div class="routine-step"><span class="step-name">Share</span><span class="step-time">4 minutes</span></div>
+      </div>
+      <div class="prompt-card">
+        <div class="prompt-kicker">${esc(challenge.title)}</div>
+        ${challenge.scenario?`<div class="scenario">${esc(challenge.scenario)}</div>`:''}
+        <div class="prompt-question">${esc(challenge.question)}</div>
+        ${challenge.followUp?`<div class="prompt-followup"><strong>Go further:</strong> ${esc(challenge.followUp)}</div>`:''}
+      </div>
+    </div>`;
+}
+
+// ════════════════════════════════════════════════
+//  SIDEBAR
+// ════════════════════════════════════════════════
+function renderSidebar(){
+  const dates=S.keyDates||[];
+  document.getElementById('dates-list').innerHTML=dates.length
+    ?dates.map(d=>`<li class="date-item"><span class="date-bull" aria-hidden="true">▸</span><span>${esc(d)}</span></li>`).join('')
+    :'<li class="empty-state">No key dates have been added for this term.</li>';
+
+  renderNextAssembly();
+
+  document.getElementById('expect-list').innerHTML=
+    (S.expectations||DEFAULTS.expectations).map(e=>
+      `<div class="exp-item"><span class="exp-tick">✓</span><span>${esc(e)}</span></div>`).join('');
+
+  const p=S.panels||DEFAULTS.panels;
+  setPV('ticker-wrap',p.ticker);
+  setPV('panel-dates',p.dates);
+  setPV('panel-expect',p.expect!==false);
+
+  // Panel order (migrate older saved settings that predate the Standards panel)
+  if(!(S.panelOrder||[]).includes('expect'))
+    S.panelOrder=[...(S.panelOrder||DEFAULTS.panelOrder).filter(k=>k!=='expect'),'expect'];
+  const sidebar=document.getElementById('sidebar');
+  const map={dates:'panel-dates',expect:'panel-expect'};
+  (S.panelOrder||DEFAULTS.panelOrder).forEach(k=>{
+    const el=document.getElementById(map[k]);
+    if(el) sidebar.appendChild(el);
+  });
+}
+function setPV(id,v){ const el=document.getElementById(id); if(el) el.classList.toggle('hidden',!v); }
+
+// ════════════════════════════════════════════════
+//  ON THIS DAY — looks up the actual date for the
+//  selected weekday in the current school week,
+//  then fetches events + births + deaths from
+//  Wikipedia for that specific date.
+// ════════════════════════════════════════════════
+
+// Returns the calendar Date object for a named weekday in the current week
+function weekdayDate(dayName){
+  const map={monday:1,tuesday:2,wednesday:3,thursday:4,friday:5};
+  const target=map[dayName]||1;
+  const now=new Date();
+  const dow=now.getDay(); // 0=Sun … 6=Sat
+  // Find this week's Monday
+  const monday=new Date(now);
+  monday.setDate(now.getDate()-(dow===0?6:dow-1));
+  // Offset to the chosen day
+  const result=new Date(monday);
+  result.setDate(monday.getDate()+(target-1));
+  return result;
+}
+
+async function fetchOTD(dayName){
+  dayName=dayName||document.getElementById('day-select').value;
+  const el=document.getElementById('otd-content');
+  if(!el)return;
+  el.innerHTML='<div class="loading-txt">Loading…</div>';
+
+  const date=weekdayDate(dayName);
+  const m=date.getMonth()+1, d=date.getDate();
+
+  // Update panel header to show the date being looked up
+  const hdr=document.getElementById('otd-date-lbl');
+  if(hdr) hdr.textContent=date.toLocaleDateString('en-GB',{day:'numeric',month:'long'});
+  const updateLabel=document.getElementById('otd-updated');
+  const cacheKey=`ft-otd-${isoDate(date)}`;
+  const showCards=(cards,updatedAt,cached=false)=>{
+    el.innerHTML=cards.map(c=>`<div class="otd-card"><div class="otd-meta"><span class="otd-type">${c.type}</span><span class="otd-year">${c.year}</span></div><div class="otd-text">${esc(c.text)}</div></div>`).join('');
+    if(updateLabel) updateLabel.textContent=`${cached?'Cached':'Updated'} ${new Date(updatedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+  };
+
+  const base=`https://en.wikipedia.org/api/rest_v1/feed/onthisday`;
+  try{
+    const response=await fetch(`${base}/events/${m}/${d}`);
+    if(!response.ok) throw new Error('On This Day service unavailable');
+    const data=await response.json();
+    const event=pickBest(data.events||[]);
+    const cards=event?[{type:'Event',year:event.year,text:event.text}]:[];
+    if(!cards.length) throw new Error();
+    const saved={cards,updatedAt:Date.now()};
+    localStorage.setItem(cacheKey,JSON.stringify(saved));
+    showCards(cards,saved.updatedAt);
+  }catch{
+    try{
+      const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+      if(cached?.cards?.length){ showCards(cached.cards,cached.updatedAt,true); return; }
+    }catch{}
+    if(updateLabel) updateLabel.textContent='Unavailable';
+    el.innerHTML='<div class="loading-txt">On This Day could not load. <button class="inline-retry" onclick="fetchOTD()">Try again</button></div>';
+  }
+}
+
+// ════════════════════════════════════════════════
+//  NEWS — BBC RSS via rss2json
+// ════════════════════════════════════════════════
+let tickerItems=[],tickerIndex=0,tickerPaused=false,tickerTimer=null;
+function paintTicker(animate=true){
+  const ts=document.getElementById('ticker-scroll');
+  if(!ts||!tickerItems.length) return;
+  ts.classList.remove('changing');
+  const item=tickerItems[tickerIndex];
+  const safeLink=/^https:\/\//i.test(item.link||'')?item.link:'';
+  ts.innerHTML=safeLink
+    ?`<a class="ticker-item" href="${esc(safeLink)}" target="_blank" rel="noopener noreferrer" aria-label="Open BBC News article: ${esc(item.title)} (opens in a new tab)">${esc(item.title)}</a>`
+    :`<span class="ticker-item">${esc(item.title)}</span>`;
+  if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    requestAnimationFrame(()=>ts.classList.add('changing'));
+  }
+}
+function startTickerRotation(){
+  clearInterval(tickerTimer);
+  if(tickerPaused||tickerItems.length<2||document.hidden) return;
+  tickerTimer=setInterval(()=>{ tickerIndex=(tickerIndex+1)%tickerItems.length; paintTicker(); },12000);
+}
+function toggleTicker(){
+  const btn=document.getElementById('ticker-toggle');
+  if(!btn) return;
+  tickerPaused=!tickerPaused;
+  btn.setAttribute('aria-pressed',String(tickerPaused));
+  btn.setAttribute('aria-label',tickerPaused?'Resume headline rotation':'Pause headline rotation');
+  btn.textContent=tickerPaused?'▶':'Ⅱ';
+  startTickerRotation();
+}
+
+async function fetchNews(){
+  const RSS='https://feeds.bbci.co.uk/news/uk/rss.xml';
+  const API=`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(RSS)}&count=10`;
+  try{
+    const res=await fetch(API);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    if(data.status!=='ok'||!data.items?.length) throw new Error();
+
+    const saved={items:data.items.map(i=>({title:i.title,link:i.link})),updatedAt:Date.now()};
+    localStorage.setItem('ft-news-cache',JSON.stringify(saved));
+    renderTicker(saved.items,saved.updatedAt);
+    renderNewsLinks(saved.items);
+  }catch(e){
+    console.warn('News fetch failed:',e);
+    try{
+      const cached=JSON.parse(localStorage.getItem('ft-news-cache')||'null');
+      if(cached?.items?.length){ renderTicker(cached.items,cached.updatedAt,true); renderNewsLinks(cached.items,true); return; }
+    }catch{}
+    const ts=document.getElementById('ticker-scroll');
+    if(ts) ts.innerHTML='<span class="ticker-item">BBC headlines are temporarily unavailable</span>';
+    const label=document.getElementById('ticker-updated'); if(label) label.textContent='Unavailable';
+    const panel=document.getElementById('news-articles');
+    if(panel) panel.innerHTML='<div class="loading-txt">Article links are temporarily unavailable.</div>';
+  }
+}
+
+function renderNewsLinks(items,cached=false){
+  const panel=document.getElementById('news-articles');
+  if(!panel) return;
+  const links=(items||[]).filter(i=>i&&i.title&&/^https:\/\//i.test(i.link||'')).slice(0,3);
+  panel.innerHTML=links.length?links.map(i=>`<a class="news-link" href="${esc(i.link)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}<small>BBC News · opens in a new tab</small></a>`).join(''):'<div class="loading-txt">No article links available right now.</div>';
+}
+
+function renderTicker(items,updatedAt,cached=false){
+  tickerItems=items;
+  tickerIndex=0;
+  paintTicker(false);
+  startTickerRotation();
+  const label=document.getElementById('ticker-updated');
+  if(label) label.textContent=`${cached?'Cached':'Updated'} ${new Date(updatedAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+}
+document.addEventListener('visibilitychange',()=>{
+  startTickerRotation();
+  if(!document.hidden) pullFromGist().then(ok=>{ if(ok) renderAll(); });
+});
+
+// ════════════════════════════════════════════════
+//  EDIT MODAL
+// ════════════════════════════════════════════════
+let editReturnFocus=null;
+
+function openEdit(){
+  editReturnFocus=document.activeElement;
+  document.getElementById('ed-week').value=S.week||'';
+  document.getElementById('ed-wisdomday').value=S.wisdomDay||'wednesday';
+  document.getElementById('ed-dates').value=(S.keyDates||[]).join('\n');
+  document.getElementById('ed-purpose').value=(S.purpose!==undefined?S.purpose:DEFAULTS.purpose);
+  document.getElementById('ed-expect').value=(S.expectations||DEFAULTS.expectations).join('\n');
+  document.getElementById('ed-rota').value=S.rota||'';
+  document.getElementById('ed-asm').value=(S.assemblies||DEFAULTS.assemblies||[])
+    .map(a=>a.type==='none'?`${a.wc} | none`:a.type==='houses'?`${a.wc} | houses | ${cap(a.day)} | ${a.houses.join(', ')}`:a.type==='note'?`${a.wc} | note | ${a.label}`:`${a.wc} | all | ${cap(a.day)} | ${a.location}`).join('\n');
+  document.getElementById('ed-timer').value=S.timerMins||DEFAULTS.timerMins;
+  DAYS.forEach(d=>{
+    document.getElementById('ed-act-'+d).value=(S.actions||DEFAULTS.actions)[d]||'';
+  });
+  document.getElementById('ed-bigquestions').value=(S.bigQuestions||DEFAULTS.bigQuestions||[])
+    .map(q=>`${q.wc} | ${q.question} | ${q.followUp||''}`).join('\n');
+  document.getElementById('ed-pulse-rotation').value=(S.pulseRotation||DEFAULTS.pulseRotation||[])
+    .map(p=>`${p.theme} | ${p.question} | ${p.followUp||''}`).join('\n');
+  document.getElementById('ed-weekly-pulses').value=(S.weeklyPulses||DEFAULTS.weeklyPulses||[])
+    .map(p=>`${p.wc} | ${p.question} | ${p.followUp||''}`).join('\n');
+  const news=S.newsPrompt||DEFAULTS.newsPrompt;
+  document.getElementById('ed-news-question').value=news.question||'';
+  document.getElementById('ed-news-followup').value=news.followUp||'';
+  document.getElementById('ed-challenge-rotation').value=(S.challengeRotation||DEFAULTS.challengeRotation)
+    .map(item=>`${item.title||''} | ${item.scenario||''} | ${item.question} | ${item.followUp||''}`).join('\n');
+  const p=S.panels||DEFAULTS.panels;
+  document.getElementById('tog-ticker').checked=p.ticker!==false;
+  document.getElementById('tog-dates').checked=p.dates!==false;
+  document.getElementById('tog-expect').checked=p.expect!==false;
+  renderOrderList();
+  document.getElementById('ed-token').value=getSyncToken();
+  document.getElementById('ed-gistid').value=S.syncGistId||DEFAULTS.syncGistId||'';
+  document.getElementById('sync-status').textContent=isSyncDirty()
+    ?'Changes are saved on this device but still need to be uploaded.'
+    :(S.syncGistId||DEFAULTS.syncGistId)
+    ?'Sync active — Gist: '+(S.syncGistId||DEFAULTS.syncGistId)
+    :'Not yet set up — see steps below.';
+  document.getElementById('sync-retry').style.display=isSyncDirty()?'inline-flex':'none';
+  const overlay=document.getElementById('edit-overlay');
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden','false');
+  document.body.classList.add('modal-open');
+  document.getElementById('edit-modal').focus();
+}
+
+function closeEdit(){
+  const overlay=document.getElementById('edit-overlay');
+  overlay.classList.remove('open');
+  overlay.setAttribute('aria-hidden','true');
+  document.body.classList.remove('modal-open');
+  if(editReturnFocus?.focus) editReturnFocus.focus();
+}
+
+async function saveEdit(){
+  const saveBtn=document.getElementById('edit-save');
+  saveBtn.disabled=true;
+  saveBtn.textContent='Saving…';
+  S.week=document.getElementById('ed-week').value.trim();
+  S.wisdomDay=document.getElementById('ed-wisdomday').value;
+  S.keyDates=document.getElementById('ed-dates').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  S.purpose=document.getElementById('ed-purpose').value.trim();
+  S.expectations=document.getElementById('ed-expect').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  S.rota=document.getElementById('ed-rota').value.trim();
+  const preservedAssemblyRecords=(S.assemblies||[]).filter(a=>a?.type==='legacy');
+  S.assemblies=preservedAssemblyRecords.concat(document.getElementById('ed-asm').value.split('\n')
+    .map(l=>l.trim()).filter(Boolean)
+    .flatMap(l=>{ const p=l.split('|').map(v=>v.trim()); const wc=p[0],type=(p[1]||'').toLowerCase(),day=normaliseAssemblyDay(p[2]);
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(wc)) return [];
+      if(type==='none') return [{wc,type:'none'}];
+      if(type==='note'&&p.slice(2).join(' | ')) return [{wc,type:'note',label:p.slice(2).join(' | ')}];
+      if(type==='all'&&day&&p.slice(3).join(' | ')) return [{wc,type:'all',day,location:p.slice(3).join(' | ')}];
+      if(type==='houses'&&day&&p.slice(3).join(' | ')) return [{wc,type:'houses',day,houses:p.slice(3).join(' | ').split(',').map(h=>h.trim()).filter(Boolean)}];
+      return [];
+    }));
+  S.timerMins=Math.min(30,Math.max(1,parseInt(document.getElementById('ed-timer').value,10)||DEFAULTS.timerMins));
+  S.actions={};
+  DAYS.forEach(d=>{ S.actions[d]=document.getElementById('ed-act-'+d).value.trim(); });
+  S.bigQuestions=document.getElementById('ed-bigquestions').value.split('\n')
+    .map(l=>l.trim()).filter(Boolean)
+    .map(l=>{ const parts=l.split('|').map(p=>p.trim()); return parts.length<2?null:{wc:parts[0],question:parts[1],followUp:parts.slice(2).join(' | ')}; })
+    .filter(q=>q && /^\d{4}-\d{2}-\d{2}$/.test(q.wc) && q.question);
+  S.weeklyPulses=document.getElementById('ed-weekly-pulses').value.split('\n')
+    .map(l=>l.trim()).filter(Boolean)
+    .map(l=>{ const parts=l.split('|').map(p=>p.trim()); return parts.length<2?null:{wc:parts[0],question:parts[1],followUp:parts.slice(2).join(' | ')}; })
+    .filter(p=>p && /^\d{4}-\d{2}-\d{2}$/.test(p.wc) && p.question);
+  S.pulseRotation=document.getElementById('ed-pulse-rotation').value.split('\n')
+    .map(l=>l.trim()).filter(Boolean)
+    .map(l=>{ const parts=l.split('|').map(p=>p.trim()); return parts.length<2?null:{theme:parts[0]||'Check in',question:parts[1],followUp:parts.slice(2).join(' | ')}; })
+    .filter(p=>p&&p.question);
+  if(!S.pulseRotation.length) S.pulseRotation=clone(DEFAULTS.pulseRotation);
+  S.newsPrompt={
+    question:document.getElementById('ed-news-question').value.trim(),
+    followUp:document.getElementById('ed-news-followup').value.trim()
+  };
+  S.challengeRotation=document.getElementById('ed-challenge-rotation').value.split('\n')
+    .map(line=>line.trim()).filter(Boolean)
+    .map(line=>{ const parts=line.split('|').map(part=>part.trim());
+      return parts.length<3?null:{title:parts[0]||'Quick Challenge',scenario:parts[1],question:parts[2],followUp:parts.slice(3).join(' | ')};
+    }).filter(item=>item&&item.question);
+  if(!S.challengeRotation.length) S.challengeRotation=clone(DEFAULTS.challengeRotation);
+  S.panels={
+    ticker:document.getElementById('tog-ticker').checked,
+    dates:document.getElementById('tog-dates').checked,
+    expect:document.getElementById('tog-expect').checked
+  };
+  const gistId=document.getElementById('ed-gistid').value.trim();
+  if(gistId) S.syncGistId=gistId;
+  const token=document.getElementById('ed-token').value.trim();
+  if(token) setSyncToken(token);
+  setSyncDirty(true);
+  persist();
+  renderAll();
+  try{
+    await pushToGist();
+    closeEdit();
+  }catch(e){
+    syncState='error';
+    updateSyncIndicator();
+    console.error('Gist push failed:',e);
+    document.getElementById('sync-status').textContent='Cloud save failed — '+e.message;
+    document.getElementById('sync-retry').style.display='inline-flex';
+    alert('Your changes are safe on this device, but have not reached tutors yet.\n\n'+e.message+
+      '\n\nCheck that the token belongs to the owner of this Gist and has the "gist" scope, then choose Retry cloud save.');
+  }finally{
+    saveBtn.disabled=false;
+    saveBtn.textContent='Save Changes';
+  }
+}
+
+// Panel order UI
+const PLABELS={dates:'Key Dates',expect:'Our Standards'};
+function renderOrderList(){
+  const order=S.panelOrder||DEFAULTS.panelOrder;
+  document.getElementById('order-list').innerHTML=order.map((k,i)=>`
+    <div class="ord-row">
+      <span class="ord-lbl">${PLABELS[k]}</span>
+      <div class="ord-btns">
+        <button class="ord-btn" onclick="mvPanel(${i},-1)" aria-label="Move ${PLABELS[k]} up" ${i===0?'disabled':''}>▲</button>
+        <button class="ord-btn" onclick="mvPanel(${i}, 1)" aria-label="Move ${PLABELS[k]} down" ${i===order.length-1?'disabled':''}>▼</button>
+      </div>
+    </div>`).join('');
+}
+function mvPanel(i,dir){
+  const o=[...(S.panelOrder||DEFAULTS.panelOrder)];
+  const n=i+dir; if(n<0||n>=o.length) return;
+  [o[i],o[n]]=[o[n],o[i]]; S.panelOrder=o; renderOrderList();
+}
+
+// ════════════════════════════════════════════════
+//  GITHUB GIST SYNC
+//  Edits push from your device (token required).
+//  Tutors' pages pull read-only — no token needed,
+//  since GitHub gists are readable by ID without auth.
+// ════════════════════════════════════════════════
+const GIST_FILE='formtime-data.json';
+const GIST_OWNER='ZanierM';
+const SYNC_DIRTY_KEY='ft-sync-dirty';
+const SYNC_POLL_MS=120000;
+let syncState='pending';
+
+function getSyncToken(){ return localStorage.getItem('ft-sync-token')||''; }
+function setSyncToken(t){ t?localStorage.setItem('ft-sync-token',t):localStorage.removeItem('ft-sync-token'); }
+function isSyncDirty(){ return localStorage.getItem(SYNC_DIRTY_KEY)==='1'; }
+function setSyncDirty(dirty){
+  dirty?localStorage.setItem(SYNC_DIRTY_KEY,'1'):localStorage.removeItem(SYNC_DIRTY_KEY);
+  if(dirty) syncState='dirty';
+}
+
+async function retrySync(){
+  const retryBtn=document.getElementById('sync-retry');
+  if(retryBtn){ retryBtn.disabled=true; retryBtn.textContent='Retrying…'; }
+  try{
+    await pushToGist();
+    if(retryBtn) retryBtn.style.display='none';
+  }catch(e){
+    syncState='error';
+    updateSyncIndicator();
+    document.getElementById('sync-status').textContent='Cloud save still pending — '+e.message;
+    alert('The cloud save still has not completed. Your changes remain safe on this device.\n\n'+e.message);
+  }finally{
+    if(retryBtn){ retryBtn.disabled=false; retryBtn.textContent='Retry cloud save'; }
+  }
+}
+
+async function createSharedGist(){
+  const token=document.getElementById('ed-token').value.trim();
+  if(!token){ alert('Paste your GitHub token first (with "gist" scope).'); return; }
+  setSyncToken(token);
+  try{
+    const res=await fetch('https://api.github.com/gists',{
+      method:'POST',
+      headers:{
+        'Authorization':'Bearer '+token,
+        'Accept':'application/vnd.github+json',
+        'Content-Type':'application/json'
+      },
+      body:JSON.stringify({
+        description:'Form Time — shared sync (Mayfield Grammar Year 12)',
+        public:false,
+        files:{ [GIST_FILE]:{ content:JSON.stringify(S,null,2) } }
+      })
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    S.syncGistId=data.id;
+    document.getElementById('ed-gistid').value=data.id;
+    persist();
+    await pushToGist();
+    document.getElementById('sync-status').textContent='Shared Gist created and saved';
+    alert('Shared Gist created and saved.\n\nGist ID:\n'+data.id+
+      '\n\nThis device will sync automatically. To use this Gist on every device, publish its ID in the site configuration.');
+  }catch(e){
+    alert('Could not create the Gist. Check the token has "gist" scope.\n\n'+e.message);
+  }
+}
+
+async function pushToGist(){
+  const gistId=S.syncGistId;
+  const token=getSyncToken();
+  if(!gistId) throw new Error('No shared Gist ID is configured.');
+  if(!token) throw new Error('No GitHub token is saved on this device.');
+  const res=await fetch(`https://api.github.com/gists/${gistId}`,{
+    method:'PATCH',
+    headers:{
+      'Authorization':'Bearer '+token,
+      'Accept':'application/vnd.github+json',
+      'X-GitHub-Api-Version':'2022-11-28',
+      'Content-Type':'application/json'
+    },
+    body:JSON.stringify({ files:{ [GIST_FILE]:{ content:JSON.stringify(S,null,2) } } })
+  });
+  if(!res.ok){
+    let detail='';
+    try{ detail=(await res.json()).message||''; }catch{}
+    throw new Error(`GitHub returned HTTP ${res.status}${detail?' — '+detail:''}`);
+  }
+  setSyncDirty(false);
+  syncState='ok';
+  document.getElementById('sync-status').textContent='Saved to GitHub';
+  updateSyncIndicator();
+  return true;
+}
+
+async function pullFromGist(){
+  const gistId=S.syncGistId||DEFAULTS.syncGistId;
+  if(!gistId) return false;
+  // Never replace a local edit that has not yet reached GitHub.
+  if(isSyncDirty()){
+    syncState='dirty';
+    updateSyncIndicator();
+    return false;
+  }
+  try{
+    // The raw Gist host is cacheable and does not consume GitHub REST API quota.
+    const cacheWindow=Math.floor(Date.now()/SYNC_POLL_MS);
+    const rawUrl=`https://gist.githubusercontent.com/${GIST_OWNER}/${gistId}/raw/${GIST_FILE}?v=${cacheWindow}`;
+    const res=await fetch(rawUrl,{headers:{'Accept':'application/json'}});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const remote=await res.json();
+    S=migrateState({...remote,syncGistId:gistId});
+    persist();
+    syncState='ok';
+    return true;
+  }catch(e){
+    syncState='error';
+    updateSyncIndicator();
+    console.warn('Gist pull failed:',e);
+    return false;
+  }
+}
+
+function updateSyncIndicator(){
+  const el=document.getElementById('sync-indicator');
+  if(!el) return;
+  const configured=!!(S.syncGistId||DEFAULTS.syncGistId);
+  el.style.display=configured?'inline':'none';
+  el.textContent=syncState==='ok'?'SYNC':syncState==='dirty'?'UNSAVED':syncState==='error'?'ERROR':'SYNCING';
+  el.title=syncState==='ok'?'Cloud sync connected':syncState==='dirty'?'Changes are safe on this device but have not reached tutors yet':syncState==='error'?'Cloud sync unavailable — showing saved/default data':'Checking cloud sync…';
+  el.setAttribute('aria-label',el.title);
+}
+
+// Close on backdrop
+document.getElementById('edit-overlay').addEventListener('click',e=>{
+  if(e.target===document.getElementById('edit-overlay')) closeEdit();
+});
+document.getElementById('word-overlay').addEventListener('click',e=>{
+  if(e.target===document.getElementById('word-overlay')) closeWordGame();
+});
+document.addEventListener('keydown',e=>{
+  const wordOverlay=document.getElementById('word-overlay');
+  if(wordOverlay.classList.contains('open')){
+    if(e.key==='Escape'){ e.preventDefault(); closeWordGame(); return; }
+    if(e.key==='Tab'){
+      const focusable=[...document.getElementById('word-game').querySelectorAll('button,input,[tabindex]:not([tabindex="-1"])')]
+        .filter(el=>!el.disabled&&el.getClientRects().length);
+      const first=focusable[0],last=focusable[focusable.length-1];
+      if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+    }
+    return;
+  }
+  const overlay=document.getElementById('edit-overlay');
+  if(!overlay.classList.contains('open')) return;
+  if(e.key==='Escape'){ e.preventDefault(); closeEdit(); return; }
+  if(e.key!=='Tab') return;
+  const focusable=[...document.getElementById('edit-modal').querySelectorAll('button,select,input,textarea,summary,[tabindex]:not([tabindex="-1"])')]
+    .filter(el=>!el.disabled&&el.getClientRects().length);
+  if(!focusable.length) return;
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+});
+
+// ════════════════════════════════════════════════
+//  DAY CHANGE
+// ════════════════════════════════════════════════
+document.getElementById('day-select').addEventListener('change',e=>{
+  showingFridayNoForm=false;
+  renderDay(e.target.value);
+  if(e.target.value==='tuesday') fetchNews();
+});
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+// ════════════════════════════════════════════════
+//  STARTER TIMER — closes the dead first five
+//  minutes. Click to start/pause, ↺ to reset.
+// ════════════════════════════════════════════════
+const DAYS=['monday','tuesday','wednesday','thursday'];
+let tRemain=0, tTick=null;
+
+function fmtTime(sec){
+  const m=Math.floor(Math.max(0,sec)/60), s=Math.max(0,sec)%60;
+  return m+':'+String(s).padStart(2,'0');
+}
+function paintTimer(){
+  const val=document.getElementById('timer-val');
+  const pill=document.getElementById('timer-pill');
+  if(!val||!pill) return;
+  val.textContent=fmtTime(tRemain);
+  pill.classList.toggle('running', tTick!==null && tRemain>0);
+  pill.classList.toggle('done', tRemain<=0 && tTick===null && val.dataset.ran==='1');
+  pill.setAttribute('aria-pressed',String(tTick!==null));
+  pill.setAttribute('aria-label',(tTick?'Pause':'Start')+' starter timer, '+val.textContent+' remaining');
+}
+function resetTimer(e){
+  if(e) e.stopPropagation();
+  if(tTick){ clearInterval(tTick); tTick=null; }
+  tRemain=(S.timerMins||DEFAULTS.timerMins)*60;
+  const val=document.getElementById('timer-val');
+  if(val) val.dataset.ran='0';
+  paintTimer();
+}
+// Re-render happens every few minutes when the Gist is polled —
+// never clobber a timer the tutor has actually started.
+function refreshTimerIfIdle(){
+  const v=document.getElementById('timer-val');
+  if(tTick===null && (!v || v.dataset.ran!=='1')) resetTimer();
+}
+function toggleTimer(e){
+  if(e) e.stopPropagation();
+  if(tTick){ clearInterval(tTick); tTick=null; paintTimer(); return; }
+  if(tRemain<=0) resetTimer();
+  document.getElementById('timer-val').dataset.ran='1';
+  tTick=setInterval(()=>{
+    tRemain--;
+    if(tRemain<=0){ clearInterval(tTick); tTick=null; tRemain=0; }
+    paintTimer();
+  },1000);
+  paintTimer();
+}
+
+function renderAll(){
+  updateHeader();
+  document.getElementById('purpose-line').textContent=(S.purpose!==undefined?S.purpose:DEFAULTS.purpose);
+  refreshTimerIfIdle();
+  renderDay(currentDay());
+  renderSidebar();
+  updateSyncIndicator();
+}
+
+async function init(){
+  initDay();
+  await pullFromGist();
+  renderAll();
+  fetchNews();
+}
+init();
+
+setInterval(fetchNews,   600000);
+setInterval(updateHeader,  60000);
+setInterval(async()=>{ const ok=await pullFromGist(); if(ok) renderAll(); }, SYNC_POLL_MS);
+</script>
+<script src="display.js"></script>
+<script src="term2-preview.js"></script>
+<script src="seasonal.js"></script>
+<script src="board.js?v=2026-12-01-1"></script>
+</body>
+</html>

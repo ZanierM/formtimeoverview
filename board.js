@@ -134,6 +134,15 @@
     const assembly = assemblyForDay(day, date);
     if (assembly && !assembly.houseSpecific) return { closed: true, heading: 'Assembly today.', message: 'Go directly to ' + assembly.location + '.', note: 'No form-time activity today' };
     const notice = assembly?.houseSpecific ? `House assembly: ${assembly.location}. Other forms continue with today’s activity.` : '';
+    if (day === 'wednesday' && isoDate(date) === '2026-12-02' && londonDate() === '2026-12-02') {
+      return { type: 'Revision practice', label: 'Self quiz', quiet: true, notice,
+        output: 'Check the accuracy of your self marking',
+        stages: [{ name: 'Self quiz', seconds: 600, question: 'Look, cover, write, check', plan: [
+          'Complete the look, cover, write, check activity as a means to practice your revision.',
+          'Date your self quiz, label attempts (attempt 1, attempt 2) and check the accuracy of your self marking'
+        ] }]
+      };
+    }
     if (day === 'monday') return { type: 'Prepare for your week', label: 'Quiet planning time', quiet: true, notice, output: 'Know your first step before you leave.', stages: [
       { name: 'Quiet time', seconds: 600, question: 'Prepare for your week.', plan: [
         'Check your timetable, deadlines and commitments.',
@@ -229,7 +238,8 @@
         line.append(make('span', 'plan-number', index + 1), make('span', '', item));
         list.appendChild(line);
       });
-      main.append(list, make('p', 'quiet-note', stage.note));
+      main.appendChild(list);
+      if (stage.note) main.appendChild(make('p', 'quiet-note', stage.note));
     }
     if (model.type === 'One Story' && state.stage === 0) renderStoryPicker(main, date);
     $('pace-steps').replaceChildren();
